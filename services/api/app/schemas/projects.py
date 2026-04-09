@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+from typing import Annotated, Literal, TypeAlias
+
+from fastapi import File, Form, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
+
+SourceKind: TypeAlias = Literal["pasted_text", "uploaded_file"]
+SourceStatus: TypeAlias = Literal["draft", "saved"]
+EvidenceRelationshipType: TypeAlias = Literal["supports", "contradicts", "mentions"]
+
+
+class CamelModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class CreateProjectTextRequest(CamelModel):
+    title: str
+    description: str
+    source_kind: Literal["pasted_text"] = Field(
+        validation_alias="sourceKind",
+        serialization_alias="sourceKind",
+    )
+    story_text: str = Field(
+        validation_alias="storyText",
+        serialization_alias="storyText",
+    )
+
+
+class AutosaveProjectRequest(CamelModel):
+    description: str
+    story_text: str | None = Field(
+        default=None,
+        validation_alias="storyText",
+        serialization_alias="storyText",
+    )
+
+
+class ProjectOverviewResponse(CamelModel):
+    project_id: str = Field(validation_alias="projectId", serialization_alias="projectId")
+    title: str
+    description: str
+    overview_route: str = Field(
+        validation_alias="overviewRoute",
+        serialization_alias="overviewRoute",
+    )
+    source_document_id: str = Field(
+        validation_alias="sourceDocumentId",
+        serialization_alias="sourceDocumentId",
+    )
+    source_kind: SourceKind = Field(
+        validation_alias="sourceKind",
+        serialization_alias="sourceKind",
+    )
+    source_status: SourceStatus = Field(
+        validation_alias="sourceStatus",
+        serialization_alias="sourceStatus",
+    )
+    latest_revision: int = Field(
+        validation_alias="latestRevision",
+        serialization_alias="latestRevision",
+    )
+    story_file_name: str | None = Field(
+        default=None,
+        validation_alias="storyFileName",
+        serialization_alias="storyFileName",
+    )
+    story_mime_type: str | None = Field(
+        default=None,
+        validation_alias="storyMimeType",
+        serialization_alias="storyMimeType",
+    )
+    story_byte_size: int | None = Field(
+        default=None,
+        validation_alias="storyByteSize",
+        serialization_alias="storyByteSize",
+    )
+
+
+class SourceSpanResponse(CamelModel):
+    source_span_id: str = Field(validation_alias="sourceSpanId", serialization_alias="sourceSpanId")
+    source_document_id: str = Field(
+        validation_alias="sourceDocumentId",
+        serialization_alias="sourceDocumentId",
+    )
+    start_offset: int = Field(validation_alias="startOffset", serialization_alias="startOffset")
+    end_offset: int = Field(validation_alias="endOffset", serialization_alias="endOffset")
+    excerpt_text: str = Field(validation_alias="excerptText", serialization_alias="excerptText")
+    chapter_label: str | None = Field(
+        default=None,
+        validation_alias="chapterLabel",
+        serialization_alias="chapterLabel",
+    )
+    page_number: int | None = Field(
+        default=None,
+        validation_alias="pageNumber",
+        serialization_alias="pageNumber",
+    )
+
+
+class EvidenceLinkResponse(CamelModel):
+    evidence_link_id: str = Field(
+        validation_alias="evidenceLinkId",
+        serialization_alias="evidenceLinkId",
+    )
+    narrative_record_id: str = Field(
+        validation_alias="narrativeRecordId",
+        serialization_alias="narrativeRecordId",
+    )
+    source_span_id: str = Field(validation_alias="sourceSpanId", serialization_alias="sourceSpanId")
+    relationship_type: EvidenceRelationshipType = Field(
+        validation_alias="relationshipType",
+        serialization_alias="relationshipType",
+    )
+
+
+class CreateProjectUploadForm(CamelModel):
+    title: str
+    description: str
+    source_kind: Literal["uploaded_file"] = Field(
+        validation_alias="sourceKind",
+        serialization_alias="sourceKind",
+    )
+    story_file_name: str | None = Field(
+        default=None,
+        validation_alias="storyFileName",
+        serialization_alias="storyFileName",
+    )
+
+
+async def parse_create_project_upload_form(
+    title: Annotated[str, Form(...)],
+    description: Annotated[str, Form(...)],
+    source_kind: Annotated[Literal["uploaded_file"], Form(alias="sourceKind")],
+    story_file: Annotated[UploadFile, File(alias="storyFile")],
+) -> tuple[CreateProjectUploadForm, UploadFile]:
+    form = CreateProjectUploadForm(
+        title=title,
+        description=description,
+        sourceKind=source_kind,
+        storyFileName=story_file.filename,
+    )
+    return form, story_file
