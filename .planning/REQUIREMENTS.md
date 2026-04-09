@@ -96,40 +96,40 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INGEST-01 | Phase [TBD] | Pending |
-| INGEST-02 | Phase [TBD] | Pending |
-| INGEST-03 | Phase [TBD] | Pending |
-| INGEST-04 | Phase [TBD] | Pending |
-| EXTRACT-01 | Phase [TBD] | Pending |
-| EXTRACT-02 | Phase [TBD] | Pending |
-| EXTRACT-03 | Phase [TBD] | Pending |
-| EXTRACT-04 | Phase [TBD] | Pending |
-| EXTRACT-05 | Phase [TBD] | Pending |
-| CHAR-01 | Phase [TBD] | Pending |
-| CHAR-02 | Phase [TBD] | Pending |
-| CHAR-03 | Phase [TBD] | Pending |
-| TIME-01 | Phase [TBD] | Pending |
-| TIME-02 | Phase [TBD] | Pending |
-| TIME-03 | Phase [TBD] | Pending |
-| TIME-04 | Phase [TBD] | Pending |
-| REL-01 | Phase [TBD] | Pending |
-| REL-02 | Phase [TBD] | Pending |
-| KNOW-01 | Phase [TBD] | Pending |
-| EXP-01 | Phase [TBD] | Pending |
-| EXP-02 | Phase [TBD] | Pending |
-| EXP-03 | Phase [TBD] | Pending |
-| EXP-04 | Phase [TBD] | Pending |
-| CURATE-01 | Phase [TBD] | Pending |
-| CURATE-02 | Phase [TBD] | Pending |
-| CURATE-03 | Phase [TBD] | Pending |
-| CURATE-04 | Phase [TBD] | Pending |
-| CURATE-05 | Phase [TBD] | Pending |
+| INGEST-01 | Phase 1 | Pending |
+| INGEST-02 | Phase 2 | Pending |
+| INGEST-03 | Phase 2 | Pending |
+| INGEST-04 | Phase 2 | Pending |
+| EXTRACT-01 | Phase 3 | Pending |
+| EXTRACT-02 | Phase 3 | Pending |
+| EXTRACT-03 | Phase 3 | Pending |
+| EXTRACT-04 | Phase 1 | Pending |
+| EXTRACT-05 | Phase 1 | Pending |
+| CHAR-01 | Phase 5 | Pending |
+| CHAR-02 | Phase 5 | Pending |
+| CHAR-03 | Phase 6 | Pending |
+| TIME-01 | Phase 5 | Pending |
+| TIME-02 | Phase 5 | Pending |
+| TIME-03 | Phase 5 | Pending |
+| TIME-04 | Phase 5 | Pending |
+| REL-01 | Phase 6 | Pending |
+| REL-02 | Phase 6 | Pending |
+| KNOW-01 | Phase 6 | Pending |
+| EXP-01 | Phase 5 | Pending |
+| EXP-02 | Phase 5 | Pending |
+| EXP-03 | Phase 6 | Pending |
+| EXP-04 | Phase 5 | Pending |
+| CURATE-01 | Phase 4 | Pending |
+| CURATE-02 | Phase 4 | Pending |
+| CURATE-03 | Phase 4 | Pending |
+| CURATE-04 | Phase 4 | Pending |
+| CURATE-05 | Phase 4 | Pending |
 
 **Coverage:**
 - v1 requirements: 28 total
-- Mapped to phases: 0
-- Unmapped: 28 ⚠️
+- Mapped to phases: 28
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-09*
-*Last updated: 2026-04-09 after initial definition*
+*Last updated: 2026-04-09 after roadmap creation*
