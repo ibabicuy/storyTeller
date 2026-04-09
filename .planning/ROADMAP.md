@@ -29,7 +29,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. User can create a new project by uploading a story file or pasting story text.
   2. Extracted narrative records in the project retain linked source evidence that later views can inspect.
   3. User can reopen a previously processed project in a later session and find the same saved story data.
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 01-01-PLAN.md — Bootstrap the workspace, contracts, migration skeleton, and Wave 0 validation harness.
+- [ ] 01-02-PLAN.md — Implement canonical PostgreSQL persistence and FastAPI create/autosave/reopen endpoints.
+- [ ] 01-03-PLAN.md — Build the Next.js project-first creation flow, autosave UX, and reopen overview route.
 
 ### Phase 2: Ingestion Orchestration
 **Goal**: Users can send supported story inputs through a durable processing workflow and rerun that workflow without fragmenting project history.
@@ -95,7 +99,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Canonical Story Foundation | 0/TBD | Not started | - |
+| 1. Canonical Story Foundation | 0/3 | Not started | - |
 | 2. Ingestion Orchestration | 0/TBD | Not started | - |
 | 3. Reviewable Extraction | 0/TBD | Not started | - |
 | 4. Manual Curation | 0/TBD | Not started | - |
