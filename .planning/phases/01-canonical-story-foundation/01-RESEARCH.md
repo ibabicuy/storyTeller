@@ -286,17 +286,15 @@ alembic upgrade head
 | A3 | A narrow upload path in Phase 1 can be satisfied without implementing the full multi-format ingestion stack. | Summary / Common Pitfalls | If the user expects rich file support immediately, Phase 1 scope would expand materially. |
 | A4 | A small monorepo split of `apps/`, `packages/`, and `services/` is the cleanest initial structure for this repo. | Architecture Patterns | If the user prefers a different repo topology, Wave 0 scaffolding tasks would change. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **What is the minimum acceptable “upload a story file” path for Phase 1?**
-   What we know: `INGEST-01` requires file upload or pasted text, but the broader supported file-type matrix is explicitly mapped to Phase 2. [VERIFIED: codebase grep]
-   What's unclear: Whether Phase 1 should accept only plain text uploads, accept arbitrary file blobs without parsing them yet, or support one richer format immediately. [VERIFIED: codebase grep] [ASSUMED]
-   Recommendation: Lock this in planning before tasks are written, because it changes the API surface and DB schema details for `source_document`. [ASSUMED]
+   Resolution: Phase 1 should provide one real backend-backed file-upload path in addition to pasted text. The minimum acceptable version is a single-file upload that persists the uploaded file itself, or a durable backend storage reference to it, together with `original_filename`, `mime_type`, `byte_size`, and canonical `source_document` linkage. Broad multi-format parsing, progress orchestration, and file-type expansion stay in Phase 2. [VERIFIED: codebase grep] [ASSUMED]
+   Planning impact: Plans must include a concrete upload contract and persistence path, not just file metadata capture. [ASSUMED]
 
 2. **Should Phase 1 introduce a generic `narrative_record` table or only the evidence substrate?**
-   What we know: Phase 1 must preserve extracted records and their evidence across sessions, while real extraction work lands in later phases. [VERIFIED: codebase grep]
-   What's unclear: Whether the planner wants a placeholder canonical record registry now or to create typed character/event tables in Phase 3 and use Phase 1 only for project/source persistence. [VERIFIED: codebase grep] [ASSUMED]
-   Recommendation: Prefer a thin registry plus evidence substrate if the team wants to preserve forward compatibility without overcommitting early entity/event shape. [ASSUMED]
+   Resolution: Phase 1 should create a thin generic `narrative_record` registry now. It should remain minimal, acting as a stable anchor for future extracted entities/events and their evidence links without prematurely locking Phase 3 typed record shapes. [VERIFIED: codebase grep] [ASSUMED]
+   Planning impact: The migration and persistence plans should keep `narrative_record` as a lightweight forward-compatibility primitive while avoiding Phase 3 extraction behavior in this phase. [ASSUMED]
 
 ## Environment Availability
 
