@@ -1,0 +1,12 @@
+{
+  "name": "story-teller",
+  "private": true,
+  "packageManager": "pnpm@10.18.3",
+  "scripts": {
+    "web:dev": "pnpm --filter @storyteller/web dev",
+    "web:test": "pnpm --filter @storyteller/web test",
+    "api:test": "uv run --project services/api pytest",
+    "db:migrate": "uv run --project services/api alembic upgrade head",
+    "validate": "pnpm web:test && pnpm api:test"
+  }
+}
