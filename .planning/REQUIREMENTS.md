@@ -10,9 +10,9 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Ingestion
 
 - [ ] **INGEST-01**: User can create a project by uploading a story file or pasting story text.
-- [ ] **INGEST-02**: User can submit PDF, DOCX, EPUB, TXT, and pasted text as story inputs.
-- [ ] **INGEST-03**: User can see processing status for an uploaded story from ingestion through extraction completion.
-- [ ] **INGEST-04**: User can re-run story processing for an existing project without creating a duplicate project.
+- [x] **INGEST-02**: User can submit PDF, DOCX, EPUB, TXT, and pasted text as story inputs.
+- [x] **INGEST-03**: User can see processing status for an uploaded story from ingestion through extraction completion.
+- [x] **INGEST-04**: User can re-run story processing for an existing project without creating a duplicate project.
 
 ### Extraction
 
@@ -97,9 +97,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | INGEST-01 | Phase 1 | Pending |
-| INGEST-02 | Phase 2 | Pending |
-| INGEST-03 | Phase 2 | Pending |
-| INGEST-04 | Phase 2 | Pending |
+| INGEST-02 | Phase 2 | Complete |
+| INGEST-03 | Phase 2 | Complete |
+| INGEST-04 | Phase 2 | Complete |
 | EXTRACT-01 | Phase 3 | Pending |
 | EXTRACT-02 | Phase 3 | Pending |
 | EXTRACT-03 | Phase 3 | Pending |
