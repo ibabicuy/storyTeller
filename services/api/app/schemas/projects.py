@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 SourceKind: TypeAlias = Literal["pasted_text", "uploaded_file"]
 SourceStatus: TypeAlias = Literal["draft", "saved"]
 EvidenceRelationshipType: TypeAlias = Literal["supports", "contradicts", "mentions"]
+ProcessingStage: TypeAlias = Literal["queued", "normalizing", "extracting", "completed", "failed"]
+ProcessingRunKind: TypeAlias = Literal["initial", "rerun"]
 
 
 class CamelModel(BaseModel):
@@ -74,6 +76,57 @@ class ProjectOverviewResponse(CamelModel):
         default=None,
         validation_alias="storyByteSize",
         serialization_alias="storyByteSize",
+    )
+
+
+class ProcessingRunResponse(CamelModel):
+    run_id: str = Field(validation_alias="runId", serialization_alias="runId")
+    run_kind: ProcessingRunKind = Field(
+        validation_alias="runKind",
+        serialization_alias="runKind",
+    )
+    stage: ProcessingStage
+    source_kind: SourceKind = Field(
+        validation_alias="sourceKind",
+        serialization_alias="sourceKind",
+    )
+    started_at: str | None = Field(
+        default=None,
+        validation_alias="startedAt",
+        serialization_alias="startedAt",
+    )
+    completed_at: str | None = Field(
+        default=None,
+        validation_alias="completedAt",
+        serialization_alias="completedAt",
+    )
+    failed_at: str | None = Field(
+        default=None,
+        validation_alias="failedAt",
+        serialization_alias="failedAt",
+    )
+    error_summary: str | None = Field(
+        default=None,
+        validation_alias="errorSummary",
+        serialization_alias="errorSummary",
+    )
+
+
+class ProcessingStatusResponse(CamelModel):
+    project_id: str = Field(validation_alias="projectId", serialization_alias="projectId")
+    active_revision: int = Field(
+        validation_alias="activeRevision",
+        serialization_alias="activeRevision",
+    )
+    current_run: ProcessingRunResponse | None = Field(
+        default=None,
+        validation_alias="currentRun",
+        serialization_alias="currentRun",
+    )
+    run_history: list[ProcessingRunResponse] = Field(
+        default_factory=list,
+        validation_alias="runHistory",
+        serialization_alias="runHistory",
     )
 
 
