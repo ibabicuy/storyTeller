@@ -21,12 +21,13 @@ def test_submitting_pasted_text_enqueues_one_initial_run(api_client) -> None:
 
     payload = response.json()
     assert payload["projectId"]
-    assert payload["currentRun"]["runKind"] == "initial"
-    assert payload["currentRun"]["stage"] == "queued"
-    assert payload["currentRun"]["sourceKind"] == "pasted_text"
-    assert payload["currentRun"]["errorSummary"] is None
-    assert payload["runHistory"] == [payload["currentRun"]]
-    assert payload["activeRevision"] == 1
+    assert payload["processingStatus"]["currentRun"]["runKind"] == "initial"
+    assert payload["processingStatus"]["currentRun"]["stage"] == "queued"
+    assert payload["processingStatus"]["currentRun"]["sourceKind"] == "pasted_text"
+    assert payload["processingStatus"]["currentRun"]["errorSummary"] is None
+    assert payload["processingStatus"]["runHistory"] == [payload["processingStatus"]["currentRun"]]
+    assert payload["processingStatus"]["activeRevision"] == 1
+    assert payload["overviewRoute"] == f"/projects/{payload['projectId']}"
 
     session = get_db_session()
     try:
@@ -53,7 +54,7 @@ def test_submitting_supported_uploaded_file_enqueues_one_initial_run(api_client)
     assert response.status_code == 202
 
     payload = response.json()
-    assert payload["currentRun"]["runKind"] == "initial"
-    assert payload["currentRun"]["stage"] == "queued"
-    assert payload["currentRun"]["sourceKind"] == "uploaded_file"
-    assert payload["runHistory"] == [payload["currentRun"]]
+    assert payload["processingStatus"]["currentRun"]["runKind"] == "initial"
+    assert payload["processingStatus"]["currentRun"]["stage"] == "queued"
+    assert payload["processingStatus"]["currentRun"]["sourceKind"] == "uploaded_file"
+    assert payload["processingStatus"]["runHistory"] == [payload["processingStatus"]["currentRun"]]

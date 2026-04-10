@@ -38,4 +38,21 @@ def test_reopening_project_returns_saved_overview_and_latest_revision(api_client
         "storyFileName": None,
         "storyMimeType": None,
         "storyByteSize": None,
+        "processingStatus": {
+            "projectId": created_project["projectId"],
+            "activeRevision": 1,
+            "currentRun": {
+                "runId": reopen_response.json()["processingStatus"]["currentRun"]["runId"],
+                "runKind": "initial",
+                "stage": "queued",
+                "sourceKind": "pasted_text",
+                "startedAt": None,
+                "completedAt": None,
+                "failedAt": None,
+                "errorSummary": None,
+                "updatedAt": reopen_response.json()["processingStatus"]["currentRun"]["updatedAt"],
+            },
+            "runHistory": [reopen_response.json()["processingStatus"]["currentRun"]],
+            "lastSuccessfulRun": None,
+        },
     }

@@ -20,12 +20,13 @@ from app.repositories.projects import (
 from app.schemas.projects import (
     AutosaveProjectRequest,
     CreateProjectTextRequest,
+    ProjectCreateResponse,
     ProcessingStatusResponse,
     ProjectOverviewResponse,
 )
 from app.storage.uploads import store_upload
 from app.services.ingestion_status import build_processing_status
-from app.services.project_overview import build_project_overview
+from app.services.project_overview import build_project_create_response, build_project_overview
 
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -80,10 +81,10 @@ async def _create_upload_project(request: Request, session: Session) -> dict[str
     )
     enqueue_processing_run(session, project=project, run_kind="initial")
     project_with_runs = get_project_with_runs(session, project.id)
-    return build_processing_status(project_with_runs).model_dump(by_alias=True)
+    return build_project_create_response(project_with_runs).model_dump(by_alias=True)
 
 
-@router.post("", status_code=status.HTTP_202_ACCEPTED)
+@router.post("", status_code=status.HTTP_202_ACCEPTED, response_model=ProjectCreateResponse)
 async def create_project_endpoint(
     request: Request,
     session: Session = Depends(get_session),
@@ -107,10 +108,10 @@ async def create_project_endpoint(
     )
     enqueue_processing_run(session, project=project, run_kind="initial")
     project_with_runs = get_project_with_runs(session, project.id)
-    return build_processing_status(project_with_runs).model_dump(by_alias=True)
+    return build_project_create_response(project_with_runs).model_dump(by_alias=True)
 
 
-@router.post("/upload", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/upload", status_code=status.HTTP_202_ACCEPTED, response_model=ProjectCreateResponse)
 async def create_project_upload_endpoint(
     request: Request,
     session: Session = Depends(get_session),
@@ -143,7 +144,7 @@ def rerun_project_processing(
     return build_processing_status(project_with_runs).model_dump(by_alias=True)
 
 
-@router.get("/{project_id}", response_model=ProjectOverviewResponse)
+@router.get("/{project_id}", response_model=ProjectCreateResponse)
 def get_project_endpoint(
     project_id: UUID,
     session: Session = Depends(get_session),
@@ -151,7 +152,7 @@ def get_project_endpoint(
     project = get_project(session, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    return build_project_overview(project)
+    return build_project_create_response(project)
 
 
 def _autosave_or_404(

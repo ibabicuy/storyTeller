@@ -2,13 +2,14 @@ import type {
   AutosaveProjectRequest,
   CreateProjectTextRequest,
   CreateProjectUploadRequest,
+  ProcessingStatusResponse,
   ProjectOverviewResponse,
 } from "./contracts";
 
 const RECENT_PROJECTS_KEY = "storyteller.recent-projects";
 
 function getApiBaseUrl() {
-  return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+  return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8001";
 }
 
 async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
@@ -102,4 +103,14 @@ export async function getProject(projectId: string): Promise<ProjectOverviewResp
   const project = await requestJson<ProjectOverviewResponse>(`${projectsEndpoint()}/${projectId}`);
   cacheRecentProject(project);
   return project;
+}
+
+export async function getProcessingStatus(projectId: string): Promise<ProcessingStatusResponse> {
+  return requestJson<ProcessingStatusResponse>(`${projectsEndpoint()}/${projectId}/processing-status`);
+}
+
+export async function reprocessProject(projectId: string): Promise<ProcessingStatusResponse> {
+  return requestJson<ProcessingStatusResponse>(`${projectsEndpoint()}/${projectId}/processing-runs`, {
+    method: "POST",
+  });
 }

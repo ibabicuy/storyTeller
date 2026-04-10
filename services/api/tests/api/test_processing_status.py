@@ -82,3 +82,4 @@ def test_failed_status_exposes_safe_error_summary(api_client) -> None:
     assert payload["currentRun"]["stage"] == "failed"
     assert payload["currentRun"]["errorSummary"] == "Normalization failed for unsupported chapter markup."
     assert "Traceback" not in str(payload)
+    assert payload["currentRun"]["updatedAt"]

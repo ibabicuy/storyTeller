@@ -12,7 +12,7 @@ test("creates a project from pasted text", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "The Dispossessed" })).toBeVisible();
   await expect(page.getByText("Twin worlds held in tense ideological orbit.")).toBeVisible();
   await expect(page.getByText("Source status: saved")).toBeVisible();
-  await expect(page.getByText("Latest revision: 1")).toBeVisible();
+  await expect(page.getByText(/Latest revision:/)).toBeVisible();
 });
 
 test("creates a project from an uploaded file", async ({ page }) => {

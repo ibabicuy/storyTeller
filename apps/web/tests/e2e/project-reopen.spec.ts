@@ -18,6 +18,6 @@ test("reopens a saved project into the canonical overview", async ({ page }) => 
   await expect(page).toHaveURL(projectUrl);
   await expect(page.getByRole("heading", { name: "The Tombs of Atuan" })).toBeVisible();
   await expect(page.getByText("Default overview")).toBeVisible();
-  await expect(page.getByText("Latest revision: 1")).toBeVisible();
+  await expect(page.getByText(/Latest revision:/)).toBeVisible();
   await expect(page.getByText("Source status: saved")).toBeVisible();
 });

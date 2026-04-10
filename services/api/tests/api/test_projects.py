@@ -15,21 +15,15 @@ def test_create_project_from_pasted_text_requires_complete_payload(api_client) -
     )
 
     assert response.status_code == 202
-    assert response.json() == {
-        "projectId": response.json()["projectId"],
-        "activeRevision": 1,
-        "currentRun": {
-            "runId": response.json()["currentRun"]["runId"],
-            "runKind": "initial",
-            "stage": "queued",
-            "sourceKind": "pasted_text",
-            "startedAt": None,
-            "completedAt": None,
-            "failedAt": None,
-            "errorSummary": None,
-        },
-        "runHistory": [response.json()["currentRun"]],
-    }
+    payload = response.json()
+    assert payload["projectId"]
+    assert payload["title"] == "The Left Hand of Darkness"
+    assert payload["description"] == "Winter politics and envoy intrigue."
+    assert payload["overviewRoute"].startswith("/projects/")
+    assert payload["sourceKind"] == "pasted_text"
+    assert payload["processingStatus"]["currentRun"]["runKind"] == "initial"
+    assert payload["processingStatus"]["currentRun"]["stage"] == "queued"
+    assert payload["processingStatus"]["activeRevision"] == 1
 
     missing_story_text = api_client.post(
         "/api/projects",
@@ -70,10 +64,10 @@ def test_create_project_from_uploaded_file_persists_upload_metadata(api_client) 
 
     payload = response.json()
     assert payload["projectId"]
-    assert payload["activeRevision"] == 1
-    assert payload["currentRun"]["runKind"] == "initial"
-    assert payload["currentRun"]["stage"] == "queued"
-    assert payload["currentRun"]["sourceKind"] == "uploaded_file"
+    assert payload["processingStatus"]["activeRevision"] == 1
+    assert payload["processingStatus"]["currentRun"]["runKind"] == "initial"
+    assert payload["processingStatus"]["currentRun"]["stage"] == "queued"
+    assert payload["processingStatus"]["currentRun"]["sourceKind"] == "uploaded_file"
 
     project_row = api_client.get(f"/api/projects/{payload['projectId']}")
     assert project_row.status_code == 200

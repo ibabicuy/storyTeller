@@ -2,8 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-import type { ProjectOverviewResponse } from "../../lib/api/contracts";
-import { cacheRecentProject, getProject } from "../../lib/api/projects";
+import type { ProcessingStatusResponse, ProjectOverviewResponse } from "../../lib/api/contracts";
+import {
+  cacheRecentProject,
+  getProcessingStatus,
+  getProject,
+  reprocessProject,
+} from "../../lib/api/projects";
 import { useProjectAutosave } from "../../lib/autosave/use-project-autosave";
 
 type ProjectOverviewProps = {
@@ -19,8 +24,10 @@ function formatByteSize(bytes: number | null | undefined) {
 
 export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   const [project, setProject] = useState<ProjectOverviewResponse | null>(null);
+  const [processingStatus, setProcessingStatus] = useState<ProcessingStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [isRerunning, setIsRerunning] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -31,6 +38,7 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
           return;
         }
         setProject(loadedProject);
+        setProcessingStatus(loadedProject.processingStatus ?? null);
         cacheRecentProject(loadedProject);
       })
       .catch((loadError) => {
@@ -52,8 +60,42 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
       return;
     }
     setProject(autosave.savedProject);
+    setProcessingStatus((current) => autosave.savedProject?.processingStatus ?? current);
     cacheRecentProject(autosave.savedProject);
   }, [autosave.savedProject]);
+
+  useEffect(() => {
+    if (!processingStatus?.currentRun) {
+      return;
+    }
+
+    if (processingStatus.currentRun.stage === "completed" || processingStatus.currentRun.stage === "failed") {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      void getProcessingStatus(projectId)
+        .then((nextStatus) => {
+          setProcessingStatus(nextStatus);
+          setProject((current) =>
+            current
+              ? {
+                  ...current,
+                  latestRevision: nextStatus.activeRevision,
+                  processingStatus: nextStatus,
+                }
+              : current,
+          );
+        })
+        .catch((loadError) => {
+          setError(loadError instanceof Error ? loadError.message : "Processing status load failed.");
+        });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [processingStatus, projectId]);
 
   if (error) {
     return (
@@ -77,6 +119,30 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   }
 
   const activeProject = autosave.savedProject ?? project;
+  const activeStatus = processingStatus ?? activeProject.processingStatus ?? null;
+  const currentRun = activeStatus?.currentRun ?? null;
+
+  async function handleRerun() {
+    setIsRerunning(true);
+    setError(null);
+    try {
+      const nextStatus = await reprocessProject(projectId);
+      setProcessingStatus(nextStatus);
+      setProject((current) =>
+        current
+          ? {
+              ...current,
+              latestRevision: nextStatus.activeRevision,
+              processingStatus: nextStatus,
+            }
+          : current,
+      );
+    } catch (rerunError) {
+      setError(rerunError instanceof Error ? rerunError.message : "Rerun failed.");
+    } finally {
+      setIsRerunning(false);
+    }
+  }
 
   return (
     <div className="page">
@@ -92,7 +158,7 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
           </div>
           <div className="panel">
             <strong>Latest revision</strong>
-            <div>Latest revision: {activeProject.latestRevision}</div>
+            <div>Latest revision: {activeStatus?.activeRevision ?? activeProject.latestRevision}</div>
           </div>
           <div className="panel">
             <strong>Overview route</strong>
@@ -133,6 +199,33 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
             <div>Source document: {activeProject.sourceDocumentId}</div>
           </section>
         </div>
+
+        <section className="panel stack">
+          <div className="button-row">
+            <h2>Processing</h2>
+            <button
+              className="button button--secondary"
+              type="button"
+              disabled={isRerunning}
+              onClick={() => void handleRerun()}
+            >
+              {isRerunning ? "Starting rerun..." : "Rerun processing"}
+            </button>
+          </div>
+          {currentRun ? (
+            <>
+              <div>Current stage: {currentRun.stage}</div>
+              <div>Run kind: {currentRun.runKind}</div>
+              <div>Last update: {currentRun.updatedAt ?? "pending"}</div>
+              {currentRun.errorSummary ? <div className="error">Failure: {currentRun.errorSummary}</div> : null}
+            </>
+          ) : (
+            <div>No processing run available.</div>
+          )}
+          <div>
+            Last successful run: {activeStatus?.lastSuccessfulRun ? activeStatus.lastSuccessfulRun.runKind : "none yet"}
+          </div>
+        </section>
       </section>
     </div>
   );

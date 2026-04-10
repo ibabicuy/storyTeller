@@ -110,6 +110,11 @@ class ProcessingRunResponse(CamelModel):
         validation_alias="errorSummary",
         serialization_alias="errorSummary",
     )
+    updated_at: str | None = Field(
+        default=None,
+        validation_alias="updatedAt",
+        serialization_alias="updatedAt",
+    )
 
 
 class ProcessingStatusResponse(CamelModel):
@@ -127,6 +132,19 @@ class ProcessingStatusResponse(CamelModel):
         default_factory=list,
         validation_alias="runHistory",
         serialization_alias="runHistory",
+    )
+    last_successful_run: ProcessingRunResponse | None = Field(
+        default=None,
+        validation_alias="lastSuccessfulRun",
+        serialization_alias="lastSuccessfulRun",
+    )
+
+
+class ProjectCreateResponse(ProjectOverviewResponse):
+    processing_status: ProcessingStatusResponse | None = Field(
+        default=None,
+        validation_alias="processingStatus",
+        serialization_alias="processingStatus",
     )
 
 

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from app.db.models import Project
-from app.schemas.projects import ProjectOverviewResponse
+from app.schemas.projects import ProjectCreateResponse, ProjectOverviewResponse
+from app.services.ingestion_status import build_processing_status
 
 
 def build_project_overview(project: Project) -> ProjectOverviewResponse:
@@ -19,4 +20,12 @@ def build_project_overview(project: Project) -> ProjectOverviewResponse:
         storyFileName=source_document.original_filename,
         storyMimeType=source_document.mime_type,
         storyByteSize=source_document.byte_size,
+    )
+
+
+def build_project_create_response(project: Project) -> ProjectCreateResponse:
+    overview = build_project_overview(project)
+    return ProjectCreateResponse(
+        **overview.model_dump(),
+        processingStatus=build_processing_status(project),
     )

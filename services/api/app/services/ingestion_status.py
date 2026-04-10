@@ -18,6 +18,7 @@ def build_processing_run(run: ProcessingRun) -> ProcessingRunResponse:
         completedAt=_serialize_timestamp(run.completed_at),
         failedAt=_serialize_timestamp(run.failed_at),
         errorSummary=run.error_summary,
+        updatedAt=_serialize_timestamp(run.updated_at),
     )
 
 
@@ -32,10 +33,12 @@ def build_processing_status(project: Project) -> ProcessingStatusResponse:
         reverse=True,
     )
     current_run = ordered_runs[0] if ordered_runs else None
+    last_successful_run = next((run for run in ordered_runs if run.stage == "completed"), None)
     active_revision = project.active_revision.revision_number if project.active_revision else 0
     return ProcessingStatusResponse(
         projectId=str(project.id),
         activeRevision=active_revision,
         currentRun=build_processing_run(current_run) if current_run else None,
         runHistory=[build_processing_run(run) for run in ordered_runs],
+        lastSuccessfulRun=build_processing_run(last_successful_run) if last_successful_run else None,
     )

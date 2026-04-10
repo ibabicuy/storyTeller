@@ -1,6 +1,8 @@
 export type SourceKind = "pasted_text" | "uploaded_file";
 
 export type SourceStatus = "draft" | "saved";
+export type ProcessingStage = "queued" | "normalizing" | "extracting" | "completed" | "failed";
+export type ProcessingRunKind = "initial" | "rerun";
 
 export interface CreateProjectTextRequest {
   title: string;
@@ -21,6 +23,26 @@ export interface AutosaveProjectRequest {
   storyText?: string;
 }
 
+export interface ProcessingRunResponse {
+  runId: string;
+  runKind: ProcessingRunKind;
+  stage: ProcessingStage;
+  sourceKind: SourceKind;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  failedAt?: string | null;
+  errorSummary?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface ProcessingStatusResponse {
+  projectId: string;
+  activeRevision: number;
+  currentRun?: ProcessingRunResponse | null;
+  runHistory: ProcessingRunResponse[];
+  lastSuccessfulRun?: ProcessingRunResponse | null;
+}
+
 export interface ProjectOverviewResponse {
   projectId: string;
   title: string;
@@ -33,6 +55,7 @@ export interface ProjectOverviewResponse {
   storyFileName?: string | null;
   storyMimeType?: string | null;
   storyByteSize?: number | null;
+  processingStatus?: ProcessingStatusResponse | null;
 }
 
 export interface SourceSpanResponse {
