@@ -7,14 +7,14 @@ services:
       POSTGRES_USER: storyteller
       POSTGRES_PASSWORD: storyteller
     ports:
-      - "5432:5432"
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U storyteller -d storyteller"]
       interval: 10s
       timeout: 5s
       retries: 5
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
 
   api:
     build:
@@ -25,12 +25,13 @@ services:
     environment:
       STORYTELLER_DATABASE_URL: postgresql+psycopg://storyteller:storyteller@postgres:5432/storyteller
       STORYTELLER_UPLOAD_DIR: /app/services/api/.data/uploads
+      STORYTELLER_DEV_AUTO_RESET_SCHEMA: "1"
       PYTHONPATH: /app/services/api
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "8001:8000"
     volumes:
       - .:/app
 
@@ -41,11 +42,11 @@ services:
     container_name: storyteller-web
     working_dir: /app
     environment:
-      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8001
     depends_on:
       - api
     ports:
-      - "3000:3000"
+      - "3001:3000"
     volumes:
       - .:/app
       - root-node-modules:/app/node_modules

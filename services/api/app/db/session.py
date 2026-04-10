@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import Base
@@ -30,8 +30,34 @@ def create_all_tables() -> None:
 
 
 def reset_all_tables() -> None:
-    Base.metadata.drop_all(bind=engine)
+    if DATABASE_URL.startswith("postgresql"):
+        with engine.begin() as connection:
+            connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+            connection.execute(text("CREATE SCHEMA public"))
+    else:
+        Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+
+
+def schema_needs_reset() -> bool:
+    inspector = inspect(engine)
+    table_names = set(inspector.get_table_names())
+    if not table_names:
+        return False
+
+    required_columns = {
+        "project": {"active_revision_id"},
+        "processing_run": {"run_kind", "stage", "source_kind"},
+    }
+
+    for table_name, columns in required_columns.items():
+        if table_name not in table_names:
+            return True
+        present_columns = {column["name"] for column in inspector.get_columns(table_name)}
+        if not columns.issubset(present_columns):
+            return True
+
+    return False
 
 
 def get_db_session() -> Session:
