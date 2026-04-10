@@ -1,0 +1,17 @@
+.git
+.claude
+.codex
+node_modules
+apps/web/node_modules
+apps/web/.next
+apps/web/test-results
+services/api/.venv
+services/api/.data
+services/api/__pycache__
+services/api/app/__pycache__
+services/api/tests/__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.log

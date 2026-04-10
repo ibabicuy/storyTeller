@@ -16,5 +16,44 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
 
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    container_name: storyteller-api
+    working_dir: /app/services/api
+    environment:
+      STORYTELLER_DATABASE_URL: postgresql+psycopg://storyteller:storyteller@postgres:5432/storyteller
+      STORYTELLER_UPLOAD_DIR: /app/services/api/.data/uploads
+      PYTHONPATH: /app/services/api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    container_name: storyteller-web
+    working_dir: /app
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - root-node-modules:/app/node_modules
+      - web-node-modules:/app/apps/web/node_modules
+      - pnpm-store:/pnpm/store
+
 volumes:
   postgres-data:
+  root-node-modules:
+  web-node-modules:
+  pnpm-store:
