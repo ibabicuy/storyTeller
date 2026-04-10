@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db_session
+from app.repositories.projects import CreateProjectInput, autosave_project, create_project, get_project
+from app.schemas.projects import AutosaveProjectRequest, CreateProjectTextRequest, ProjectOverviewResponse
+from app.storage.uploads import store_upload
+from app.services.project_overview import build_project_overview
+
+
+router = APIRouter(prefix="/api/projects", tags=["projects"])
+
+
+class EvidenceLinkCreateRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    narrative_record_id: str = Field(validation_alias="narrativeRecordId")
+    source_span_id: str = Field(validation_alias="sourceSpanId")
+
+
+def get_session() -> Session:
+    session = get_db_session()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def _serialize_overview(project: Any) -> dict[str, Any]:
+    return build_project_overview(project).model_dump(by_alias=True)
+
+
+async def _create_upload_project(request: Request, session: Session) -> dict[str, Any]:
+    form = await request.form()
+    source_kind = form.get("sourceKind")
+    story_file = form.get("storyFile")
+
+    if source_kind != "uploaded_file" or story_file is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+    title = form.get("title")
+    description = form.get("description")
+    if not isinstance(title, str) or not isinstance(description, str):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+    file_bytes = await story_file.read()
+    stored_upload = store_upload(
+        filename=story_file.filename or "upload.bin",
+        content_type=story_file.content_type,
+        data=file_bytes,
+    )
+    project = create_project(
+        session,
+        CreateProjectInput(
+            title=title,
+            description=description,
+            source_kind="uploaded_file",
+            upload=stored_upload,
+        ),
+    )
+    return _serialize_overview(project)
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def create_project_endpoint(
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        return await _create_upload_project(request, session)
+
+    try:
+        payload = CreateProjectTextRequest.model_validate(await request.json())
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
+    project = create_project(
+        session,
+        CreateProjectInput(
+            title=payload.title,
+            description=payload.description,
+            source_kind=payload.source_kind,
+            story_text=payload.story_text,
+        ),
+    )
+    return _serialize_overview(project)
+
+
+@router.post("/upload", status_code=status.HTTP_201_CREATED)
+async def create_project_upload_endpoint(
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    return await _create_upload_project(request, session)
+
+
+@router.get("/{project_id}", response_model=ProjectOverviewResponse)
+def get_project_endpoint(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return build_project_overview(project)
+
+
+def _autosave_or_404(
+    *,
+    project_id: UUID,
+    payload: AutosaveProjectRequest,
+    session: Session,
+) -> dict[str, Any]:
+    project = autosave_project(
+        session,
+        project_id,
+        description=payload.description,
+        story_text=payload.story_text,
+    )
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return _serialize_overview(project)
+
+
+@router.patch("/{project_id}")
+def autosave_project_endpoint(
+    project_id: UUID,
+    payload: AutosaveProjectRequest,
+    session: Session = Depends(get_session),
+):
+    return _autosave_or_404(project_id=project_id, payload=payload, session=session)
+
+
+@router.patch("/{project_id}/autosave")
+def autosave_project_alias_endpoint(
+    project_id: UUID,
+    payload: AutosaveProjectRequest,
+    session: Session = Depends(get_session),
+):
+    return _autosave_or_404(project_id=project_id, payload=payload, session=session)
+
+
+@router.post("/{project_id}/evidence-links", status_code=status.HTTP_201_CREATED)
+def create_evidence_link(
+    project_id: UUID,
+    payload: EvidenceLinkCreateRequest,
+    session: Session = Depends(get_session),
+):
+    del project_id, payload, session
+    return Response(status_code=status.HTTP_201_CREATED)
