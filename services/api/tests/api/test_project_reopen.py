@@ -11,7 +11,7 @@ def test_reopening_project_returns_saved_overview_and_latest_revision(api_client
             "storyText": "The island of Gont, a single mountain that lifts a mile above the storm-racked sea...",
         },
     )
-    assert create_response.status_code == 201
+    assert create_response.status_code == 202
 
     created_project = create_response.json()
 
@@ -31,7 +31,7 @@ def test_reopening_project_returns_saved_overview_and_latest_revision(api_client
         "title": "A Wizard of Earthsea",
         "description": "Ged's early mistakes, pride, and hard-won balance.",
         "overviewRoute": f"/projects/{created_project['projectId']}",
-        "sourceDocumentId": created_project["sourceDocumentId"],
+        "sourceDocumentId": reopen_response.json()["sourceDocumentId"],
         "sourceKind": "pasted_text",
         "sourceStatus": "saved",
         "latestRevision": 2,

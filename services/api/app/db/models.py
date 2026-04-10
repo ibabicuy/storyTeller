@@ -34,6 +34,15 @@ class Project(Base, TimestampMixin):
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     overview_route: Mapped[str] = mapped_column(Text)
+    active_revision_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey(
+            "project_revision.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_project_active_revision_id",
+        ),
+        nullable=True,
+    )
 
     source_documents: Mapped[list["SourceDocument"]] = relationship(
         back_populates="project",
@@ -43,10 +52,19 @@ class Project(Base, TimestampMixin):
         back_populates="project",
         cascade="all, delete-orphan",
         order_by="ProjectRevision.revision_number",
+        foreign_keys="ProjectRevision.project_id",
+    )
+    active_revision: Mapped["ProjectRevision | None"] = relationship(
+        foreign_keys=[active_revision_id],
     )
     narrative_records: Mapped[list["NarrativeRecord"]] = relationship(
         back_populates="project",
         cascade="all, delete-orphan",
+    )
+    processing_runs: Mapped[list["ProcessingRun"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+        order_by="desc(ProcessingRun.created_at)",
     )
 
 
@@ -99,7 +117,10 @@ class ProjectRevision(Base):
     change_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
-    project: Mapped[Project] = relationship(back_populates="revisions")
+    project: Mapped[Project] = relationship(
+        back_populates="revisions",
+        foreign_keys=[project_id],
+    )
     narrative_records: Mapped[list["NarrativeRecord"]] = relationship(
         back_populates="project_revision",
     )
@@ -127,6 +148,33 @@ class NarrativeRecord(Base, TimestampMixin):
         back_populates="narrative_record",
         cascade="all, delete-orphan",
     )
+
+
+class ProcessingRun(Base, TimestampMixin):
+    __tablename__ = "processing_run"
+    __table_args__ = (
+        CheckConstraint(
+            "run_kind in ('initial', 'rerun')",
+            name="ck_processing_run_run_kind",
+        ),
+        CheckConstraint(
+            "stage in ('queued', 'normalizing', 'extracting', 'completed', 'failed')",
+            name="ck_processing_run_stage",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"))
+    run_kind: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str] = mapped_column(Text, default="queued")
+    source_kind: Mapped[str] = mapped_column(Text)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    failed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    project: Mapped[Project] = relationship(back_populates="processing_runs")
 
 
 class SourceSpan(Base):

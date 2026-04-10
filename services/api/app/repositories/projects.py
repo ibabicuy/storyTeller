@@ -50,6 +50,8 @@ def create_project(session: Session, payload: CreateProjectInput) -> Project:
         change_summary="Initial project creation",
     )
     session.add(revision)
+    session.flush()
+    project.active_revision_id = revision.id
     session.commit()
 
     return get_project(session, project.id)
@@ -89,7 +91,25 @@ def get_project(session: Session, project_id: UUID) -> Project | None:
         .options(
             selectinload(Project.source_documents),
             selectinload(Project.revisions),
+            selectinload(Project.processing_runs),
+            selectinload(Project.active_revision),
         )
+        .execution_options(populate_existing=True)
+        .where(Project.id == project_id)
+    )
+    return session.scalar(statement)
+
+
+def get_project_for_update(session: Session, project_id: UUID) -> Project | None:
+    statement = (
+        select(Project)
+        .options(
+            selectinload(Project.source_documents),
+            selectinload(Project.revisions),
+            selectinload(Project.processing_runs),
+            selectinload(Project.active_revision),
+        )
+        .execution_options(populate_existing=True)
         .where(Project.id == project_id)
     )
     return session.scalar(statement)

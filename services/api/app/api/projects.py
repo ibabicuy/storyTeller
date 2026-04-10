@@ -9,9 +9,22 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db_session
-from app.repositories.projects import CreateProjectInput, autosave_project, create_project, get_project
-from app.schemas.projects import AutosaveProjectRequest, CreateProjectTextRequest, ProjectOverviewResponse
+from app.repositories.processing_runs import enqueue_processing_run, get_project_with_runs
+from app.repositories.projects import (
+    CreateProjectInput,
+    autosave_project,
+    create_project,
+    get_project,
+    get_project_for_update,
+)
+from app.schemas.projects import (
+    AutosaveProjectRequest,
+    CreateProjectTextRequest,
+    ProcessingStatusResponse,
+    ProjectOverviewResponse,
+)
 from app.storage.uploads import store_upload
+from app.services.ingestion_status import build_processing_status
 from app.services.project_overview import build_project_overview
 
 
@@ -65,10 +78,12 @@ async def _create_upload_project(request: Request, session: Session) -> dict[str
             upload=stored_upload,
         ),
     )
-    return _serialize_overview(project)
+    enqueue_processing_run(session, project=project, run_kind="initial")
+    project_with_runs = get_project_with_runs(session, project.id)
+    return build_processing_status(project_with_runs).model_dump(by_alias=True)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_202_ACCEPTED)
 async def create_project_endpoint(
     request: Request,
     session: Session = Depends(get_session),
@@ -90,15 +105,42 @@ async def create_project_endpoint(
             story_text=payload.story_text,
         ),
     )
-    return _serialize_overview(project)
+    enqueue_processing_run(session, project=project, run_kind="initial")
+    project_with_runs = get_project_with_runs(session, project.id)
+    return build_processing_status(project_with_runs).model_dump(by_alias=True)
 
 
-@router.post("/upload", status_code=status.HTTP_201_CREATED)
+@router.post("/upload", status_code=status.HTTP_202_ACCEPTED)
 async def create_project_upload_endpoint(
     request: Request,
     session: Session = Depends(get_session),
 ):
     return await _create_upload_project(request, session)
+
+
+@router.get("/{project_id}/processing-status", response_model=ProcessingStatusResponse)
+def get_processing_status(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    project = get_project_with_runs(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return build_processing_status(project)
+
+
+@router.post("/{project_id}/processing-runs", status_code=status.HTTP_202_ACCEPTED)
+def rerun_project_processing(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    project = get_project_for_update(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    enqueue_processing_run(session, project=project, run_kind="rerun")
+    project_with_runs = get_project_with_runs(session, project_id)
+    return build_processing_status(project_with_runs).model_dump(by_alias=True)
 
 
 @router.get("/{project_id}", response_model=ProjectOverviewResponse)

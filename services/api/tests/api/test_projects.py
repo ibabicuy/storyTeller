@@ -14,19 +14,21 @@ def test_create_project_from_pasted_text_requires_complete_payload(api_client) -
         },
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 202
     assert response.json() == {
         "projectId": response.json()["projectId"],
-        "title": "The Left Hand of Darkness",
-        "description": "Winter politics and envoy intrigue.",
-        "overviewRoute": f"/projects/{response.json()['projectId']}",
-        "sourceDocumentId": response.json()["sourceDocumentId"],
-        "sourceKind": "pasted_text",
-        "sourceStatus": "saved",
-        "latestRevision": 1,
-        "storyFileName": None,
-        "storyMimeType": None,
-        "storyByteSize": None,
+        "activeRevision": 1,
+        "currentRun": {
+            "runId": response.json()["currentRun"]["runId"],
+            "runKind": "initial",
+            "stage": "queued",
+            "sourceKind": "pasted_text",
+            "startedAt": None,
+            "completedAt": None,
+            "failedAt": None,
+            "errorSummary": None,
+        },
+        "runHistory": [response.json()["currentRun"]],
     }
 
     missing_story_text = api_client.post(
@@ -64,19 +66,14 @@ def test_create_project_from_uploaded_file_persists_upload_metadata(api_client) 
         },
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 202
 
     payload = response.json()
-    assert payload["title"] == "Moby-Dick"
-    assert payload["description"] == "A whaling voyage turned obsession."
-    assert payload["sourceKind"] == "uploaded_file"
-    assert payload["sourceStatus"] == "saved"
-    assert payload["overviewRoute"] == f"/projects/{payload['projectId']}"
-    assert payload["sourceDocumentId"]
-    assert payload["latestRevision"] == 1
-    assert payload["storyFileName"] == "moby-dick.txt"
-    assert payload["storyMimeType"] == "text/plain"
-    assert payload["storyByteSize"] == len(b"Call me Ishmael.")
+    assert payload["projectId"]
+    assert payload["activeRevision"] == 1
+    assert payload["currentRun"]["runKind"] == "initial"
+    assert payload["currentRun"]["stage"] == "queued"
+    assert payload["currentRun"]["sourceKind"] == "uploaded_file"
 
     project_row = api_client.get(f"/api/projects/{payload['projectId']}")
     assert project_row.status_code == 200
