@@ -12,7 +12,7 @@ This roadmap delivers an exploration-first lore product in the order the archite
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Canonical Story Foundation** - Establish the persistent evidence-first project model that all later extraction and exploration depend on.
+- [x] **Phase 1: Canonical Story Foundation** - Establish the persistent evidence-first project model that all later extraction and exploration depend on.
 - [ ] **Phase 2: Ingestion Orchestration** - Accept supported story inputs, track processing, and support reprocessing within a single project.
 - [ ] **Phase 3: Reviewable Extraction** - Produce structured characters, events, locations, and organizations as reviewable narrative records.
 - [ ] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
@@ -31,11 +31,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User can reopen a previously processed project in a later session and find the same saved story data.
 **Plans**: 5 plans
 Plans:
-- [ ] 01-01-PLAN.md — Bootstrap the workspace, migration tooling, and local PostgreSQL/browser test scaffold.
-- [ ] 01-02-PLAN.md — Lock the camelCase API contracts, upload-aware migration, and Wave 0 tests.
-- [ ] 01-03-PLAN.md — Implement canonical backend persistence, real single-file upload storage, and FastAPI endpoints.
-- [ ] 01-04-PLAN.md — Build the Next.js project-first creation flow for pasted text and uploaded-file intake.
-- [ ] 01-05-PLAN.md — Implement autosave UX and deterministic reopen-to-overview behavior.
+- [x] 01-01-PLAN.md — Bootstrap the workspace, migration tooling, and local PostgreSQL/browser test scaffold.
+- [x] 01-02-PLAN.md — Lock the camelCase API contracts, upload-aware migration, and Wave 0 tests.
+- [x] 01-03-PLAN.md — Implement canonical backend persistence, real single-file upload storage, and FastAPI endpoints.
+- [x] 01-04-PLAN.md — Build the Next.js project-first creation flow for pasted text and uploaded-file intake.
+- [x] 01-05-PLAN.md — Implement autosave UX and deterministic reopen-to-overview behavior.
 
 ### Phase 2: Ingestion Orchestration
 **Goal**: Users can send supported story inputs through a durable processing workflow and rerun that workflow without fragmenting project history.
@@ -101,7 +101,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Canonical Story Foundation | 0/5 | Not started | - |
+| 1. Canonical Story Foundation | 5/5 | Complete | 2026-04-10 |
 | 2. Ingestion Orchestration | 0/TBD | Not started | - |
 | 3. Reviewable Extraction | 0/TBD | Not started | - |
 | 4. Manual Curation | 0/TBD | Not started | - |
