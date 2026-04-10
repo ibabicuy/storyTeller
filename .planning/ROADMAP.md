@@ -45,7 +45,11 @@ Plans:
   1. User can submit PDF, DOCX, EPUB, TXT, and pasted text through the same story-ingestion flow.
   2. User can see processing status from ingestion start through extraction completion.
   3. User can rerun processing for an existing project without creating a duplicate project.
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 02-01-PLAN.md — Lock durable processing-run persistence, status contracts, and rerun-safe activation semantics.
+- [ ] 02-02-PLAN.md — Implement adapter-based normalization plus the FastAPI lifespan worker and transactional queue claims.
+- [ ] 02-03-PLAN.md — Wire project-centered submit, polling status, and rerun behavior into the existing overview API and web flow.
 
 ### Phase 3: Reviewable Extraction
 **Goal**: The system can turn a story into structured narrative records that are ready for user review rather than opaque raw output.
