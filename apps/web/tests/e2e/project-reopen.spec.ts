@@ -8,7 +8,7 @@ test("reopens a saved project into the canonical overview", async ({ page }) => 
   await page.getByLabel("Story text").fill("There was no light in the world but the yellow light of the lamp.");
   await page.getByRole("button", { name: "Create project" }).click();
 
-  await expect(page).toHaveURL(/\/projects\/.+$/);
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
 
   const projectUrl = page.url();
 
