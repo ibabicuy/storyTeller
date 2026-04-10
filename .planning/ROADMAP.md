@@ -13,7 +13,7 @@ This roadmap delivers an exploration-first lore product in the order the archite
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Canonical Story Foundation** - Establish the persistent evidence-first project model that all later extraction and exploration depend on.
-- [ ] **Phase 2: Ingestion Orchestration** - Accept supported story inputs, track processing, and support reprocessing within a single project.
+- [x] **Phase 2: Ingestion Orchestration** - Accept supported story inputs, track processing, and support reprocessing within a single project.
 - [ ] **Phase 3: Reviewable Extraction** - Produce structured characters, events, locations, and organizations as reviewable narrative records.
 - [ ] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
 - [ ] **Phase 5: Exploration UI** - Ship the main character, timeline, evidence, search, filter, and spoiler-aware exploration surfaces.
@@ -47,9 +47,9 @@ Plans:
   3. User can rerun processing for an existing project without creating a duplicate project.
 **Plans**: 3 plans
 Plans:
-- [ ] 02-01-PLAN.md — Lock durable processing-run persistence, status contracts, and rerun-safe activation semantics.
-- [ ] 02-02-PLAN.md — Implement adapter-based normalization plus the FastAPI lifespan worker and transactional queue claims.
-- [ ] 02-03-PLAN.md — Wire project-centered submit, polling status, and rerun behavior into the existing overview API and web flow.
+- [x] 02-01-PLAN.md — Lock durable processing-run persistence, status contracts, and rerun-safe activation semantics.
+- [x] 02-02-PLAN.md — Implement adapter-based normalization plus the FastAPI lifespan worker and transactional queue claims.
+- [x] 02-03-PLAN.md — Wire project-centered submit, polling status, and rerun behavior into the existing overview API and web flow.
 
 ### Phase 3: Reviewable Extraction
 **Goal**: The system can turn a story into structured narrative records that are ready for user review rather than opaque raw output.
@@ -106,7 +106,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Canonical Story Foundation | 5/5 | Complete | 2026-04-10 |
-| 2. Ingestion Orchestration | 0/TBD | Not started | - |
+| 2. Ingestion Orchestration | 3/3 | Complete | 2026-04-10 |
 | 3. Reviewable Extraction | 0/TBD | Not started | - |
 | 4. Manual Curation | 0/TBD | Not started | - |
 | 5. Exploration UI | 0/TBD | Not started | - |
