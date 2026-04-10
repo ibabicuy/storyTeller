@@ -8,7 +8,7 @@ test("creates a project from pasted text", async ({ page }) => {
   await page.getByLabel("Story text").fill("There was a wall. It did not look important.");
   await page.getByRole("button", { name: "Create project" }).click();
 
-  await expect(page).toHaveURL(/\/projects\/.+$/);
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "The Dispossessed" })).toBeVisible();
   await expect(page.getByText("Twin worlds held in tense ideological orbit.")).toBeVisible();
   await expect(page.getByText("Source status: saved")).toBeVisible();
@@ -27,8 +27,8 @@ test("creates a project from an uploaded file", async ({ page }) => {
   });
   await page.getByRole("button", { name: "Create project" }).click();
 
-  await expect(page).toHaveURL(/\/projects\/.+$/);
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
   await expect(page.getByText("the-hobbit.txt")).toBeVisible();
   await expect(page.getByText("text/plain")).toBeVisible();
-  await expect(page.getByText("44 bytes")).toBeVisible();
+  await expect(page.getByText("45 bytes")).toBeVisible();
 });

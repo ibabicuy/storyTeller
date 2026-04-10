@@ -1,0 +1,105 @@
+import type {
+  AutosaveProjectRequest,
+  CreateProjectTextRequest,
+  CreateProjectUploadRequest,
+  ProjectOverviewResponse,
+} from "./contracts";
+
+const RECENT_PROJECTS_KEY = "storyteller.recent-projects";
+
+function getApiBaseUrl() {
+  return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+}
+
+async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
+  const response = await fetch(input, init);
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || `Request failed with status ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+function projectsEndpoint() {
+  return `${getApiBaseUrl()}/api/projects`;
+}
+
+export function cacheRecentProject(project: ProjectOverviewResponse) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const current = readRecentProjects().filter((entry) => entry.projectId !== project.projectId);
+  const next = [project, ...current].slice(0, 10);
+  window.localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(next));
+}
+
+export function readRecentProjects(): ProjectOverviewResponse[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  const stored = window.localStorage.getItem(RECENT_PROJECTS_KEY);
+  if (!stored) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(stored) as ProjectOverviewResponse[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createProjectFromText(
+  payload: CreateProjectTextRequest,
+): Promise<ProjectOverviewResponse> {
+  const project = await requestJson<ProjectOverviewResponse>(projectsEndpoint(), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  cacheRecentProject(project);
+  return project;
+}
+
+export async function createProjectFromUpload(
+  input: CreateProjectUploadRequest,
+): Promise<ProjectOverviewResponse> {
+  const formData = new FormData();
+  formData.set("title", input.title);
+  formData.set("description", input.description);
+  formData.set("sourceKind", input.sourceKind);
+  formData.set("storyFile", input.storyFile);
+
+  const project = await requestJson<ProjectOverviewResponse>(`${projectsEndpoint()}/upload`, {
+    method: "POST",
+    body: formData,
+  });
+  cacheRecentProject(project);
+  return project;
+}
+
+export async function autosaveProject(
+  projectId: string,
+  payload: AutosaveProjectRequest,
+): Promise<ProjectOverviewResponse> {
+  const project = await requestJson<ProjectOverviewResponse>(`${projectsEndpoint()}/${projectId}/autosave`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  cacheRecentProject(project);
+  return project;
+}
+
+export async function getProject(projectId: string): Promise<ProjectOverviewResponse> {
+  const project = await requestJson<ProjectOverviewResponse>(`${projectsEndpoint()}/${projectId}`);
+  cacheRecentProject(project);
+  return project;
+}
