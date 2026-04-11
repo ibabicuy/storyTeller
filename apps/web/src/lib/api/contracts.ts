@@ -74,3 +74,56 @@ export interface EvidenceLinkResponse {
   sourceSpanId: string;
   relationshipType: "supports" | "contradicts" | "mentions";
 }
+
+export interface CuratedEvidenceItemResponse {
+  evidenceLinkId: string;
+  sourceSpanId: string;
+  sourceDocumentId: string;
+  relationshipType: "supports" | "contradicts" | "mentions";
+  startOffset: number;
+  endOffset: number;
+  excerptText: string;
+  chapterLabel?: string | null;
+  pageNumber?: number | null;
+}
+
+export interface CuratedRelationshipItem {
+  id: string;
+  targetName: string;
+  relationshipType: string;
+  summary: string;
+}
+
+export interface CuratedRecordListItemResponse {
+  recordId: string;
+  sourceRecordId: string;
+  recordType: "character" | "event" | "location" | "organization";
+  canonicalName: string;
+  summary?: string | null;
+  attributes: Record<string, unknown>;
+  evidenceCount: number;
+  isCanonical: boolean;
+  status: string;
+  mergedIntoId?: string | null;
+}
+
+export interface CuratedRecordDetailResponse extends CuratedRecordListItemResponse {
+  evidence: CuratedEvidenceItemResponse[];
+}
+
+export interface CuratedRecordUpdateRequest {
+  canonicalName?: string | null;
+  summary?: string | null;
+  attributes?: Record<string, unknown> | null;
+}
+
+export interface CuratedCharacterMergeRequest {
+  winnerRecordId: string;
+  loserRecordId: string;
+}
+
+export interface CuratedRelationshipUpdateRequest {
+  targetName?: string | null;
+  relationshipType?: string | null;
+  summary?: string | null;
+}

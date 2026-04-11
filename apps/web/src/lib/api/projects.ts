@@ -1,5 +1,10 @@
 import type {
   AutosaveProjectRequest,
+  CuratedCharacterMergeRequest,
+  CuratedRecordDetailResponse,
+  CuratedRecordListItemResponse,
+  CuratedRecordUpdateRequest,
+  CuratedRelationshipUpdateRequest,
   CreateProjectTextRequest,
   CreateProjectUploadRequest,
   ProcessingStatusResponse,
@@ -113,4 +118,119 @@ export async function reprocessProject(projectId: string): Promise<ProcessingSta
   return requestJson<ProcessingStatusResponse>(`${projectsEndpoint()}/${projectId}/processing-runs`, {
     method: "POST",
   });
+}
+
+export async function getProjectCurationCharacters(
+  projectId: string,
+): Promise<CuratedRecordListItemResponse[]> {
+  return requestJson<CuratedRecordListItemResponse[]>(
+    `${projectsEndpoint()}/${projectId}/curation/characters`,
+  );
+}
+
+export async function getProjectCurationEvents(
+  projectId: string,
+): Promise<CuratedRecordListItemResponse[]> {
+  return requestJson<CuratedRecordListItemResponse[]>(
+    `${projectsEndpoint()}/${projectId}/curation/events`,
+  );
+}
+
+export async function getProjectCurationCharacterDetail(
+  projectId: string,
+  recordId: string,
+): Promise<CuratedRecordDetailResponse> {
+  return requestJson<CuratedRecordDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/curation/characters/${recordId}`,
+  );
+}
+
+export async function getProjectCurationEventDetail(
+  projectId: string,
+  recordId: string,
+): Promise<CuratedRecordDetailResponse> {
+  return requestJson<CuratedRecordDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/curation/events/${recordId}`,
+  );
+}
+
+export async function updateProjectCurationCharacter(
+  projectId: string,
+  recordId: string,
+  payload: CuratedRecordUpdateRequest,
+): Promise<CuratedRecordDetailResponse> {
+  return requestJson<CuratedRecordDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/curation/characters/${recordId}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function updateProjectCurationEvent(
+  projectId: string,
+  recordId: string,
+  payload: CuratedRecordUpdateRequest,
+): Promise<CuratedRecordDetailResponse> {
+  return requestJson<CuratedRecordDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/curation/events/${recordId}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function mergeProjectCurationCharacters(
+  projectId: string,
+  payload: CuratedCharacterMergeRequest,
+): Promise<CuratedRecordDetailResponse> {
+  return requestJson<CuratedRecordDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/curation/characters/merge`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function updateProjectCurationCharacterRelationship(
+  projectId: string,
+  recordId: string,
+  relationshipId: string,
+  payload: CuratedRelationshipUpdateRequest,
+): Promise<CuratedRecordDetailResponse> {
+  return requestJson<CuratedRecordDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/curation/characters/${recordId}/relationships/${relationshipId}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function deleteProjectCurationCharacterRelationship(
+  projectId: string,
+  recordId: string,
+  relationshipId: string,
+): Promise<CuratedRecordDetailResponse> {
+  return requestJson<CuratedRecordDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/curation/characters/${recordId}/relationships/${relationshipId}`,
+    {
+      method: "DELETE",
+    },
+  );
 }

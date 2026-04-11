@@ -10,6 +10,7 @@ import {
   reprocessProject,
 } from "../../lib/api/projects";
 import { useProjectAutosave } from "../../lib/autosave/use-project-autosave";
+import { ProjectCurationWorkspace } from "./project-curation-workspace";
 
 type ProjectOverviewProps = {
   projectId: string;
@@ -226,6 +227,8 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
             Last successful run: {activeStatus?.lastSuccessfulRun ? activeStatus.lastSuccessfulRun.runKind : "none yet"}
           </div>
         </section>
+
+        <ProjectCurationWorkspace projectId={projectId} />
       </section>
     </div>
   );

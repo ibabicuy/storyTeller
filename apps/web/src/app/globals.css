@@ -126,6 +126,10 @@ textarea {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.grid--three {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+}
+
 .field {
   display: grid;
   gap: 8px;
@@ -220,6 +224,18 @@ textarea {
   background: rgba(255, 255, 255, 0.75);
 }
 
+.card-link--button {
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.card-link--selected {
+  border-color: rgba(158, 79, 47, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(158, 79, 47, 0.2);
+}
+
 .meta-grid {
   display: grid;
   gap: 12px;
@@ -229,6 +245,37 @@ textarea {
 .meta-grid strong {
   display: block;
   margin-bottom: 4px;
+}
+
+.curation-shell {
+  align-items: start;
+}
+
+.curation-grid {
+  align-items: start;
+}
+
+.curation-evidence-card,
+.curation-relationship-card,
+.curation-inline-confirm,
+.curation-dialog {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.curation-evidence-card {
+  gap: 8px;
+  display: grid;
+}
+
+.curation-inline-confirm {
+  background: rgba(244, 212, 198, 0.45);
+}
+
+.curation-dialog {
+  background: rgba(255, 250, 242, 0.98);
 }
 
 @media (max-width: 720px) {
@@ -242,6 +289,7 @@ textarea {
   }
 
   .grid--two,
+  .grid--three,
   .meta-grid {
     grid-template-columns: 1fr;
   }
