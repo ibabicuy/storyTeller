@@ -19,6 +19,8 @@ from app.repositories.projects import (
 )
 from app.schemas.projects import (
     AutosaveProjectRequest,
+    CuratedRecordDetailResponse,
+    CuratedRecordListItemResponse,
     CreateProjectTextRequest,
     NarrativeRecordListItemResponse,
     ProjectCreateResponse,
@@ -27,6 +29,7 @@ from app.schemas.projects import (
 )
 from app.storage.uploads import store_upload
 from app.services.ingestion_status import build_processing_status
+from app.services.project_curation import get_project_curation_record_detail, list_project_curation_records
 from app.services.project_overview import build_project_create_response, build_project_overview
 from app.services.project_records import list_project_records
 
@@ -173,6 +176,48 @@ def _list_project_records_or_404(
     ]
 
 
+def _list_project_curation_records_or_404(
+    *,
+    project_id: UUID,
+    record_types: tuple[str, ...],
+    session: Session,
+) -> list[dict[str, Any]]:
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    return [
+        item.model_dump(by_alias=True)
+        for item in list_project_curation_records(
+            session,
+            project_id=project_id,
+            record_types=record_types,
+        )
+    ]
+
+
+def _get_project_curation_record_detail_or_404(
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    record_type: str,
+    session: Session,
+) -> dict[str, Any]:
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    detail = get_project_curation_record_detail(
+        session,
+        project_id=project_id,
+        record_id=record_id,
+        record_type=record_type,
+    )
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return detail.model_dump(by_alias=True)
+
+
 @router.get("/{project_id}/characters", response_model=list[NarrativeRecordListItemResponse])
 def get_project_characters(
     project_id: UUID,
@@ -205,6 +250,64 @@ def get_project_locations(
     return _list_project_records_or_404(
         project_id=project_id,
         record_types=("location", "organization"),
+        session=session,
+    )
+
+
+@router.get("/{project_id}/curation/characters", response_model=list[CuratedRecordListItemResponse])
+def get_project_curation_characters(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _list_project_curation_records_or_404(
+        project_id=project_id,
+        record_types=("character",),
+        session=session,
+    )
+
+
+@router.get(
+    "/{project_id}/curation/characters/{record_id}",
+    response_model=CuratedRecordDetailResponse,
+)
+def get_project_curation_character_detail(
+    project_id: UUID,
+    record_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _get_project_curation_record_detail_or_404(
+        project_id=project_id,
+        record_id=record_id,
+        record_type="character",
+        session=session,
+    )
+
+
+@router.get("/{project_id}/curation/events", response_model=list[CuratedRecordListItemResponse])
+def get_project_curation_events(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _list_project_curation_records_or_404(
+        project_id=project_id,
+        record_types=("event",),
+        session=session,
+    )
+
+
+@router.get(
+    "/{project_id}/curation/events/{record_id}",
+    response_model=CuratedRecordDetailResponse,
+)
+def get_project_curation_event_detail(
+    project_id: UUID,
+    record_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _get_project_curation_record_detail_or_404(
+        project_id=project_id,
+        record_id=record_id,
+        record_type="event",
         session=session,
     )
 

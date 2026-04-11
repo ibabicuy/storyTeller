@@ -66,6 +66,10 @@ class Project(Base, TimestampMixin):
         cascade="all, delete-orphan",
         order_by="desc(ProcessingRun.created_at)",
     )
+    curated_records: Mapped[list["CuratedRecord"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
 
 
 class SourceDocument(Base, TimestampMixin):
@@ -147,6 +151,10 @@ class NarrativeRecord(Base, TimestampMixin):
     evidence_links: Mapped[list["EvidenceLink"]] = relationship(
         back_populates="narrative_record",
         cascade="all, delete-orphan",
+    )
+    curated_records: Mapped[list["CuratedRecord"]] = relationship(
+        back_populates="source_record",
+        foreign_keys="CuratedRecord.source_record_id",
     )
 
 
@@ -235,3 +243,43 @@ class EvidenceLink(Base):
 
     narrative_record: Mapped[NarrativeRecord] = relationship(back_populates="evidence_links")
     source_span: Mapped[SourceSpan] = relationship(back_populates="evidence_links")
+
+
+class CuratedRecord(Base, TimestampMixin):
+    __tablename__ = "curated_record"
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('active', 'merged')",
+            name="ck_curated_record_status",
+        ),
+        UniqueConstraint(
+            "source_record_id",
+            "status",
+            name="uq_curated_record_source_record_status",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"))
+    source_record_id: Mapped[UUID] = mapped_column(
+        ForeignKey("narrative_record.id", ondelete="CASCADE"),
+    )
+    record_type: Mapped[str] = mapped_column(Text)
+    canonical_name: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attributes_json: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    status: Mapped[str] = mapped_column(Text, default="active")
+    merged_into_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("curated_record.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    project: Mapped[Project] = relationship(back_populates="curated_records")
+    source_record: Mapped[NarrativeRecord] = relationship(
+        back_populates="curated_records",
+        foreign_keys=[source_record_id],
+    )
+    merged_into: Mapped["CuratedRecord | None"] = relationship(
+        foreign_keys=[merged_into_id],
+        remote_side=[id],
+    )

@@ -186,6 +186,66 @@ class EvidenceLinkResponse(CamelModel):
     )
 
 
+class CuratedEvidenceItemResponse(CamelModel):
+    evidence_link_id: str = Field(
+        validation_alias="evidenceLinkId",
+        serialization_alias="evidenceLinkId",
+    )
+    source_span_id: str = Field(validation_alias="sourceSpanId", serialization_alias="sourceSpanId")
+    source_document_id: str = Field(
+        validation_alias="sourceDocumentId",
+        serialization_alias="sourceDocumentId",
+    )
+    relationship_type: EvidenceRelationshipType = Field(
+        validation_alias="relationshipType",
+        serialization_alias="relationshipType",
+    )
+    start_offset: int = Field(validation_alias="startOffset", serialization_alias="startOffset")
+    end_offset: int = Field(validation_alias="endOffset", serialization_alias="endOffset")
+    excerpt_text: str = Field(validation_alias="excerptText", serialization_alias="excerptText")
+    chapter_label: str | None = Field(
+        default=None,
+        validation_alias="chapterLabel",
+        serialization_alias="chapterLabel",
+    )
+    page_number: int | None = Field(
+        default=None,
+        validation_alias="pageNumber",
+        serialization_alias="pageNumber",
+    )
+
+
+class CuratedRecordListItemResponse(CamelModel):
+    record_id: str = Field(validation_alias="recordId", serialization_alias="recordId")
+    source_record_id: str = Field(
+        validation_alias="sourceRecordId",
+        serialization_alias="sourceRecordId",
+    )
+    record_type: NarrativeRecordType = Field(
+        validation_alias="recordType",
+        serialization_alias="recordType",
+    )
+    canonical_name: str = Field(
+        validation_alias="canonicalName",
+        serialization_alias="canonicalName",
+    )
+    summary: str | None = None
+    attributes: dict[str, object] = Field(default_factory=dict)
+    evidence_count: int = Field(
+        validation_alias="evidenceCount",
+        serialization_alias="evidenceCount",
+    )
+    is_canonical: bool = Field(
+        validation_alias="isCanonical",
+        serialization_alias="isCanonical",
+    )
+    status: str
+
+
+class CuratedRecordDetailResponse(CuratedRecordListItemResponse):
+    evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
+
+
 class NarrativeRecordListItemResponse(CamelModel):
     record_type: NarrativeRecordType = Field(
         validation_alias="recordType",
