@@ -12,11 +12,11 @@ Make complex fictional narratives explorable and understandable by turning raw s
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Users can upload a story document and process it into structured narrative data.
+  Validated in Phase 03: Reviewable Extraction delivered structured character, event, location, and organization records plus active-revision review APIs.
 
 ### Active
 
-- [ ] Users can upload a story document and process it into structured narrative data.
 - [ ] Users can explore extracted character profiles, timeline events, and character knowledge states through visual interfaces.
 - [ ] Users can manually edit extracted narrative data to correct model or parsing mistakes.
 
@@ -33,6 +33,10 @@ The source vision describes a long-term narrative intelligence platform for writ
 For v1, the focus is narrower: fans and lore enthusiasts upload a story, receive usable structured outputs, and explore that data through visual interfaces. The MVP experience is considered done when a user can upload one story, inspect character profiles, timeline/events, and knowledge views, manually fix extraction mistakes, and save a coherent project state for continued exploration.
 
 The product description suggests a web stack centered on React/Next.js for the frontend, FastAPI for the backend, PostgreSQL for relational data, and a graph database for story relationships. Those are inputs to validate during research rather than fixed implementation commitments at initialization.
+
+## Current State
+
+Phase 03 is complete. The backend now extracts reviewable narrative records with evidence-backed persistence and exposes active-revision character, event, and location/organization list endpoints. Phase 04 can focus on manual curation rather than foundational extraction plumbing.
 
 ## Constraints
 
@@ -66,4 +70,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-09 after initialization*
+*Last updated: 2026-04-11 after Phase 03 completion*
