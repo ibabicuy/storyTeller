@@ -10,6 +10,7 @@ SourceStatus: TypeAlias = Literal["draft", "saved"]
 EvidenceRelationshipType: TypeAlias = Literal["supports", "contradicts", "mentions"]
 ProcessingStage: TypeAlias = Literal["queued", "normalizing", "extracting", "completed", "failed"]
 ProcessingRunKind: TypeAlias = Literal["initial", "rerun"]
+NarrativeRecordType: TypeAlias = Literal["character", "event", "location", "organization"]
 
 
 class CamelModel(BaseModel):
@@ -182,6 +183,23 @@ class EvidenceLinkResponse(CamelModel):
     relationship_type: EvidenceRelationshipType = Field(
         validation_alias="relationshipType",
         serialization_alias="relationshipType",
+    )
+
+
+class NarrativeRecordListItemResponse(CamelModel):
+    record_type: NarrativeRecordType = Field(
+        validation_alias="recordType",
+        serialization_alias="recordType",
+    )
+    canonical_name: str = Field(
+        validation_alias="canonicalName",
+        serialization_alias="canonicalName",
+    )
+    summary: str | None = None
+    attributes: dict[str, object] = Field(default_factory=dict)
+    evidence_count: int = Field(
+        validation_alias="evidenceCount",
+        serialization_alias="evidenceCount",
     )
 
 
