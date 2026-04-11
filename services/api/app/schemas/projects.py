@@ -240,6 +240,11 @@ class CuratedRecordListItemResponse(CamelModel):
         serialization_alias="isCanonical",
     )
     status: str
+    merged_into_id: str | None = Field(
+        default=None,
+        validation_alias="mergedIntoId",
+        serialization_alias="mergedIntoId",
+    )
 
 
 class CuratedRecordDetailResponse(CuratedRecordListItemResponse):
@@ -254,6 +259,31 @@ class CuratedRecordUpdateRequest(CamelModel):
     )
     summary: str | None = None
     attributes: dict[str, object] | None = None
+
+
+class CuratedCharacterMergeRequest(CamelModel):
+    winner_record_id: str = Field(
+        validation_alias="winnerRecordId",
+        serialization_alias="winnerRecordId",
+    )
+    loser_record_id: str = Field(
+        validation_alias="loserRecordId",
+        serialization_alias="loserRecordId",
+    )
+
+
+class CuratedRelationshipUpdateRequest(CamelModel):
+    target_name: str | None = Field(
+        default=None,
+        validation_alias="targetName",
+        serialization_alias="targetName",
+    )
+    relationship_type: str | None = Field(
+        default=None,
+        validation_alias="relationshipType",
+        serialization_alias="relationshipType",
+    )
+    summary: str | None = None
 
 
 class NarrativeRecordListItemResponse(CamelModel):

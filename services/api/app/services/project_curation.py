@@ -9,9 +9,16 @@ from app.repositories.project_curation import (
     CuratedRecordView,
     get_curated_record_detail,
     list_curated_records,
+    merge_curated_characters,
+    remove_character_relationship,
     update_curated_record,
+    update_character_relationship,
 )
-from app.schemas.projects import CuratedEvidenceItemResponse, CuratedRecordDetailResponse, CuratedRecordListItemResponse
+from app.schemas.projects import (
+    CuratedEvidenceItemResponse,
+    CuratedRecordDetailResponse,
+    CuratedRecordListItemResponse,
+)
 
 
 def build_curated_evidence_item(item: CuratedEvidenceItem) -> CuratedEvidenceItemResponse:
@@ -39,6 +46,7 @@ def build_curated_record_list_item(view: CuratedRecordView) -> CuratedRecordList
         evidenceCount=len(view.evidence),
         isCanonical=view.is_canonical,
         status=view.status,
+        mergedIntoId=str(view.merged_into_id) if view.merged_into_id is not None else None,
     )
 
 
@@ -109,3 +117,82 @@ def update_project_curation_record(
         record_type=record_type,
     )
     return detail
+
+
+def merge_project_curation_characters(
+    session: Session,
+    *,
+    project_id: UUID,
+    winner_record_id: UUID,
+    loser_record_id: UUID,
+) -> CuratedRecordDetailResponse | None:
+    try:
+        winner = merge_curated_characters(
+            session,
+            project_id=project_id,
+            winner_record_id=winner_record_id,
+            loser_record_id=loser_record_id,
+        )
+    except ValueError:
+        return None
+
+    return get_project_curation_record_detail(
+        session,
+        project_id=project_id,
+        record_id=winner.id,
+        record_type="character",
+    )
+
+
+def update_project_curation_character_relationship(
+    session: Session,
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+    target_name: str | None,
+    relationship_type: str | None,
+    summary: str | None,
+) -> CuratedRecordDetailResponse | None:
+    try:
+        curated = update_character_relationship(
+            session,
+            project_id=project_id,
+            record_id=record_id,
+            relationship_id=relationship_id,
+            target_name=target_name,
+            relationship_type=relationship_type,
+            summary=summary,
+        )
+    except ValueError:
+        return None
+    return get_project_curation_record_detail(
+        session,
+        project_id=project_id,
+        record_id=curated.id,
+        record_type="character",
+    )
+
+
+def remove_project_curation_character_relationship(
+    session: Session,
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+) -> CuratedRecordDetailResponse | None:
+    try:
+        curated = remove_character_relationship(
+            session,
+            project_id=project_id,
+            record_id=record_id,
+            relationship_id=relationship_id,
+        )
+    except ValueError:
+        return None
+    return get_project_curation_record_detail(
+        session,
+        project_id=project_id,
+        record_id=curated.id,
+        record_type="character",
+    )

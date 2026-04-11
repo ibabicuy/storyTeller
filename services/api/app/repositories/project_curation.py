@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -34,6 +34,7 @@ class CuratedRecordView:
     status: str
     is_canonical: bool
     evidence: list[CuratedEvidenceItem]
+    merged_into_id: UUID | None
 
 
 def list_curated_records(
@@ -120,7 +121,7 @@ def upsert_curated_record_from_source_baseline(
         record_type=source_record.record_type,
         canonical_name=source_record.canonical_name,
         summary=source_record.summary,
-        attributes_json=dict(source_record.attributes_json),
+        attributes_json=_normalize_attributes(source_record.id, source_record.record_type, source_record.attributes_json),
         status="active",
     )
     session.add(curated)
@@ -177,8 +178,120 @@ def update_curated_record(
     if summary is not None:
         curated.summary = summary
     if attributes is not None:
-        curated.attributes_json = attributes
+        curated.attributes_json = _normalize_attributes(source_record.id, record_type, attributes)
 
+    session.add(curated)
+    session.commit()
+    session.refresh(curated)
+    return curated
+
+
+def merge_curated_characters(
+    session: Session,
+    *,
+    project_id: UUID,
+    winner_record_id: UUID,
+    loser_record_id: UUID,
+) -> CuratedRecord:
+    winner = _resolve_character_curated_record(
+        session,
+        project_id=project_id,
+        record_id=winner_record_id,
+    )
+    loser = _resolve_character_curated_record(
+        session,
+        project_id=project_id,
+        record_id=loser_record_id,
+    )
+    if winner is None or loser is None or winner.id == loser.id:
+        raise ValueError("Merge target not found for project.")
+
+    winner_aliases = _string_list(winner.attributes_json.get("aliases"))
+    loser_aliases = _string_list(loser.attributes_json.get("aliases"))
+    winner_roles = _string_list(winner.attributes_json.get("roles"))
+    loser_roles = _string_list(loser.attributes_json.get("roles"))
+    merged_relationships = _merge_relationship_lists(
+        winner.attributes_json.get("relationships"),
+        loser.attributes_json.get("relationships"),
+        source_record_id=winner.source_record_id,
+    )
+
+    winner.attributes_json = {
+        **winner.attributes_json,
+        "aliases": _dedupe_strings(winner_aliases + loser_aliases),
+        "roles": _dedupe_strings(winner_roles + loser_roles),
+        "relationships": merged_relationships,
+    }
+    if not winner.summary and loser.summary:
+        winner.summary = loser.summary
+
+    loser.status = "merged"
+    loser.merged_into_id = winner.id
+    session.add(winner)
+    session.add(loser)
+    session.commit()
+    session.refresh(winner)
+    return winner
+
+
+def update_character_relationship(
+    session: Session,
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+    target_name: str | None,
+    relationship_type: str | None,
+    summary: str | None,
+) -> CuratedRecord:
+    curated = _resolve_character_curated_record(
+        session,
+        project_id=project_id,
+        record_id=record_id,
+    )
+    if curated is None:
+        raise ValueError("Character not found for project.")
+
+    relationships = _relationship_list(curated.attributes_json.get("relationships"), curated.source_record_id)
+    match = next((item for item in relationships if item["id"] == relationship_id), None)
+    if match is None:
+        raise ValueError("Relationship not found.")
+
+    if target_name is not None:
+        match["targetName"] = target_name
+    if relationship_type is not None:
+        match["relationshipType"] = relationship_type
+    if summary is not None:
+        match["summary"] = summary
+
+    curated.attributes_json = {**curated.attributes_json, "relationships": relationships}
+    session.add(curated)
+    session.commit()
+    session.refresh(curated)
+    return curated
+
+
+def remove_character_relationship(
+    session: Session,
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+) -> CuratedRecord:
+    curated = _resolve_character_curated_record(
+        session,
+        project_id=project_id,
+        record_id=record_id,
+    )
+    if curated is None:
+        raise ValueError("Character not found for project.")
+
+    relationships = _relationship_list(curated.attributes_json.get("relationships"), curated.source_record_id)
+    filtered = [item for item in relationships if item["id"] != relationship_id]
+    if len(filtered) == len(relationships):
+        raise ValueError("Relationship not found.")
+
+    curated.attributes_json = {**curated.attributes_json, "relationships": filtered}
     session.add(curated)
     session.commit()
     session.refresh(curated)
@@ -215,8 +328,138 @@ def _build_view(record: NarrativeRecord) -> CuratedRecordView:
         record_type=record.record_type,
         canonical_name=curated.canonical_name if curated is not None else record.canonical_name,
         summary=curated.summary if curated is not None else record.summary,
-        attributes=dict(curated.attributes_json if curated is not None else record.attributes_json),
+        attributes=_normalize_attributes(
+            record.id,
+            record.record_type,
+            curated.attributes_json if curated is not None else record.attributes_json,
+        ),
         status=curated.status if curated is not None else "active",
         is_canonical=curated is not None,
         evidence=evidence,
+        merged_into_id=curated.merged_into_id if curated is not None else None,
     )
+
+
+def _resolve_character_curated_record(
+    session: Session,
+    *,
+    project_id: UUID,
+    record_id: UUID,
+) -> CuratedRecord | None:
+    active = session.scalar(
+        select(CuratedRecord)
+        .where(CuratedRecord.project_id == project_id)
+        .where(CuratedRecord.status == "active")
+        .where(CuratedRecord.record_type == "character")
+        .where(CuratedRecord.id == record_id)
+    )
+    if active is not None:
+        return active
+
+    source = session.scalar(
+        select(NarrativeRecord)
+        .where(NarrativeRecord.project_id == project_id)
+        .where(NarrativeRecord.record_type == "character")
+        .where(NarrativeRecord.id == record_id)
+    )
+    if source is None:
+        return None
+    return upsert_curated_record_from_source_baseline(
+        session,
+        project_id=project_id,
+        source_record_id=source.id,
+    )
+
+
+def _normalize_attributes(
+    source_record_id: UUID,
+    record_type: str,
+    attributes: dict[str, object],
+) -> dict[str, object]:
+    normalized = dict(attributes)
+    if record_type != "character":
+        return normalized
+
+    relationship_source = (
+        normalized.get("relationships")
+        or normalized.get("relationshipStubs")
+        or normalized.get("relationship_stubs")
+        or []
+    )
+    normalized["relationships"] = _relationship_list(relationship_source, source_record_id)
+    normalized.pop("relationshipStubs", None)
+    normalized.pop("relationship_stubs", None)
+    return normalized
+
+
+def _relationship_list(value: object, source_record_id: UUID) -> list[dict[str, str]]:
+    if not isinstance(value, list):
+        return []
+
+    normalized: list[dict[str, str]] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            continue
+        target_name = str(
+            item.get("targetName")
+            or item.get("target_name")
+            or item.get("name")
+            or ""
+        ).strip()
+        relationship_type = str(
+            item.get("relationshipType")
+            or item.get("relationship_type")
+            or "related"
+        ).strip()
+        summary = str(item.get("summary") or "").strip()
+        identifier = str(
+            item.get("id")
+            or uuid5(
+                NAMESPACE_URL,
+                f"{source_record_id}:{index}:{target_name}:{relationship_type}:{summary}",
+            )
+        )
+        normalized.append(
+            {
+                "id": identifier,
+                "targetName": target_name,
+                "relationshipType": relationship_type,
+                "summary": summary,
+            }
+        )
+    return normalized
+
+
+def _merge_relationship_lists(
+    winner: object,
+    loser: object,
+    *,
+    source_record_id: UUID,
+) -> list[dict[str, str]]:
+    merged: list[dict[str, str]] = []
+    seen: set[tuple[str, str, str]] = set()
+    for item in _relationship_list(winner, source_record_id) + _relationship_list(loser, source_record_id):
+        key = (item["targetName"], item["relationshipType"], item["summary"])
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(item)
+    return merged
+
+
+def _string_list(value: object) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()]
+
+
+def _dedupe_strings(values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    deduped: list[str] = []
+    for value in values:
+        key = value.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(value)
+    return deduped

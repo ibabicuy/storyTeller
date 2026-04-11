@@ -19,9 +19,11 @@ from app.repositories.projects import (
 )
 from app.schemas.projects import (
     AutosaveProjectRequest,
+    CuratedCharacterMergeRequest,
     CuratedRecordDetailResponse,
     CuratedRecordListItemResponse,
     CuratedRecordUpdateRequest,
+    CuratedRelationshipUpdateRequest,
     CreateProjectTextRequest,
     NarrativeRecordListItemResponse,
     ProjectCreateResponse,
@@ -33,7 +35,10 @@ from app.services.ingestion_status import build_processing_status
 from app.services.project_curation import (
     get_project_curation_record_detail,
     list_project_curation_records,
+    merge_project_curation_characters,
+    remove_project_curation_character_relationship,
     update_project_curation_record,
+    update_project_curation_character_relationship,
 )
 from app.services.project_overview import build_project_create_response, build_project_overview
 from app.services.project_records import list_project_records
@@ -249,6 +254,63 @@ def _update_project_curation_record_or_404(
     return detail.model_dump(by_alias=True)
 
 
+def _merge_project_curation_characters_or_404(
+    *,
+    project_id: UUID,
+    payload: CuratedCharacterMergeRequest,
+    session: Session,
+) -> dict[str, Any]:
+    detail = merge_project_curation_characters(
+        session,
+        project_id=project_id,
+        winner_record_id=UUID(payload.winner_record_id),
+        loser_record_id=UUID(payload.loser_record_id),
+    )
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Character not found")
+    return detail.model_dump(by_alias=True)
+
+
+def _update_character_relationship_or_404(
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+    payload: CuratedRelationshipUpdateRequest,
+    session: Session,
+) -> dict[str, Any]:
+    detail = update_project_curation_character_relationship(
+        session,
+        project_id=project_id,
+        record_id=record_id,
+        relationship_id=relationship_id,
+        target_name=payload.target_name,
+        relationship_type=payload.relationship_type,
+        summary=payload.summary,
+    )
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relationship not found")
+    return detail.model_dump(by_alias=True)
+
+
+def _remove_character_relationship_or_404(
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+    session: Session,
+) -> dict[str, Any]:
+    detail = remove_project_curation_character_relationship(
+        session,
+        project_id=project_id,
+        record_id=record_id,
+        relationship_id=relationship_id,
+    )
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relationship not found")
+    return detail.model_dump(by_alias=True)
+
+
 @router.get("/{project_id}/characters", response_model=list[NarrativeRecordListItemResponse])
 def get_project_characters(
     project_id: UUID,
@@ -377,6 +439,60 @@ def patch_project_curation_event(
         record_id=record_id,
         record_type="event",
         payload=payload,
+        session=session,
+    )
+
+
+@router.post(
+    "/{project_id}/curation/characters/merge",
+    response_model=CuratedRecordDetailResponse,
+)
+def merge_project_curation_character(
+    project_id: UUID,
+    payload: CuratedCharacterMergeRequest,
+    session: Session = Depends(get_session),
+):
+    return _merge_project_curation_characters_or_404(
+        project_id=project_id,
+        payload=payload,
+        session=session,
+    )
+
+
+@router.patch(
+    "/{project_id}/curation/characters/{record_id}/relationships/{relationship_id}",
+    response_model=CuratedRecordDetailResponse,
+)
+def patch_project_curation_character_relationship(
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+    payload: CuratedRelationshipUpdateRequest,
+    session: Session = Depends(get_session),
+):
+    return _update_character_relationship_or_404(
+        project_id=project_id,
+        record_id=record_id,
+        relationship_id=relationship_id,
+        payload=payload,
+        session=session,
+    )
+
+
+@router.delete(
+    "/{project_id}/curation/characters/{record_id}/relationships/{relationship_id}",
+    response_model=CuratedRecordDetailResponse,
+)
+def delete_project_curation_character_relationship(
+    project_id: UUID,
+    record_id: UUID,
+    relationship_id: str,
+    session: Session = Depends(get_session),
+):
+    return _remove_character_relationship_or_404(
+        project_id=project_id,
+        record_id=record_id,
+        relationship_id=relationship_id,
         session=session,
     )
 
