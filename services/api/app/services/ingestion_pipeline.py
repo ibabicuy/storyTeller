@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ProcessingRun, ProjectRevision, SourceDocument
 from app.repositories.processing_runs import complete_run, fail_run, mark_run_stage
+from app.services.extraction.base import ExtractionError
+from app.services.extraction.persistence import persist_extraction_result
+from app.services.extraction.service import extract_narrative_records
 from app.services.normalization.base import (
     NormalizationAdapter,
     NormalizationError,
@@ -60,6 +63,14 @@ def execute_processing_run(session: Session, run: ProcessingRun) -> IngestionPip
             run_kind=run.run_kind,
             media_type=normalized.media_type,
         )
+        extraction = extract_narrative_records(story_text=normalized.text)
+        persist_extraction_result(
+            session,
+            project_id=run.project_id,
+            project_revision_id=revision.id,
+            source_document_id=source_document.id,
+            extraction=extraction,
+        )
         complete_run(session, run.id, active_revision=revision)
         return IngestionPipelineResult(run_id=run.id, stage="completed", adapter_name=adapter.name)
     except NormalizationError as exc:
@@ -69,6 +80,14 @@ def execute_processing_run(session: Session, run: ProcessingRun) -> IngestionPip
             stage="failed",
             adapter_name=adapter.name,
             error_summary=exc.summary,
+        )
+    except ExtractionError as exc:
+        fail_run(session, run.id, error_summary=str(exc), error_detail=str(exc))
+        return IngestionPipelineResult(
+            run_id=run.id,
+            stage="failed",
+            adapter_name=adapter.name,
+            error_summary=str(exc),
         )
     except Exception as exc:
         summary = "Processing failed while normalizing the source document."

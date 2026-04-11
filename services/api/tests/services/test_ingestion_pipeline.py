@@ -134,11 +134,18 @@ def test_malformed_inputs_fail_with_safe_summary() -> None:
         session.close()
 
 
-def test_worker_execution_completes_runs_and_updates_story_text() -> None:
+def test_worker_execution_completes_runs_and_updates_story_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     project_id, _ = _create_uploaded_project(
         filename="story.txt",
         mime_type="text/plain",
         data=b"A wizard was never late.",
+    )
+
+    monkeypatch.setattr(
+        "app.services.ingestion_pipeline.extract_narrative_records",
+        lambda **_: ExtractionEnvelope.model_validate({"records": []}),
     )
 
     session = get_db_session()
@@ -223,6 +230,10 @@ def test_extraction_failures_leave_last_successful_revision_active(
     try:
         first_run = claim_next_queued_run(session)
         assert first_run is not None
+        monkeypatch.setattr(
+            "app.services.ingestion_pipeline.extract_narrative_records",
+            lambda **_: ExtractionEnvelope.model_validate({"records": []}),
+        )
         execute_processing_run(session, first_run)
         project = session.get(Project, UUID(project_id))
         initial_active_revision_id = project.active_revision_id
