@@ -16,9 +16,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Extraction
 
-- [ ] **EXTRACT-01**: System extracts characters from the uploaded story into structured records.
-- [ ] **EXTRACT-02**: System extracts events from the uploaded story into structured records.
-- [ ] **EXTRACT-03**: System extracts locations and organizations from the uploaded story into structured records.
+- [x] **EXTRACT-01**: System extracts characters from the uploaded story into structured records.
+- [x] **EXTRACT-02**: System extracts events from the uploaded story into structured records.
+- [x] **EXTRACT-03**: System extracts locations and organizations from the uploaded story into structured records.
 - [ ] **EXTRACT-04**: System stores supporting source evidence for extracted narrative records.
 - [ ] **EXTRACT-05**: System preserves project data and extracted records across sessions.
 
@@ -100,9 +100,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INGEST-02 | Phase 2 | Complete |
 | INGEST-03 | Phase 2 | Complete |
 | INGEST-04 | Phase 2 | Complete |
-| EXTRACT-01 | Phase 3 | Pending |
-| EXTRACT-02 | Phase 3 | Pending |
-| EXTRACT-03 | Phase 3 | Pending |
+| EXTRACT-01 | Phase 3 | Complete |
+| EXTRACT-02 | Phase 3 | Complete |
+| EXTRACT-03 | Phase 3 | Complete |
 | EXTRACT-04 | Phase 1 | Pending |
 | EXTRACT-05 | Phase 1 | Pending |
 | CHAR-01 | Phase 5 | Pending |
@@ -132,4 +132,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-04-09*
-*Last updated: 2026-04-09 after roadmap creation*
+*Last updated: 2026-04-11 after Phase 03 completion*
