@@ -246,6 +246,16 @@ class CuratedRecordDetailResponse(CuratedRecordListItemResponse):
     evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
 
 
+class CuratedRecordUpdateRequest(CamelModel):
+    canonical_name: str | None = Field(
+        default=None,
+        validation_alias="canonicalName",
+        serialization_alias="canonicalName",
+    )
+    summary: str | None = None
+    attributes: dict[str, object] | None = None
+
+
 class NarrativeRecordListItemResponse(CamelModel):
     record_type: NarrativeRecordType = Field(
         validation_alias="recordType",

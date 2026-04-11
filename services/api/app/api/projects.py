@@ -21,6 +21,7 @@ from app.schemas.projects import (
     AutosaveProjectRequest,
     CuratedRecordDetailResponse,
     CuratedRecordListItemResponse,
+    CuratedRecordUpdateRequest,
     CreateProjectTextRequest,
     NarrativeRecordListItemResponse,
     ProjectCreateResponse,
@@ -29,7 +30,11 @@ from app.schemas.projects import (
 )
 from app.storage.uploads import store_upload
 from app.services.ingestion_status import build_processing_status
-from app.services.project_curation import get_project_curation_record_detail, list_project_curation_records
+from app.services.project_curation import (
+    get_project_curation_record_detail,
+    list_project_curation_records,
+    update_project_curation_record,
+)
 from app.services.project_overview import build_project_create_response, build_project_overview
 from app.services.project_records import list_project_records
 
@@ -218,6 +223,32 @@ def _get_project_curation_record_detail_or_404(
     return detail.model_dump(by_alias=True)
 
 
+def _update_project_curation_record_or_404(
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    record_type: str,
+    payload: CuratedRecordUpdateRequest,
+    session: Session,
+) -> dict[str, Any]:
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    detail = update_project_curation_record(
+        session,
+        project_id=project_id,
+        record_id=record_id,
+        record_type=record_type,
+        canonical_name=payload.canonical_name,
+        summary=payload.summary,
+        attributes=payload.attributes,
+    )
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return detail.model_dump(by_alias=True)
+
+
 @router.get("/{project_id}/characters", response_model=list[NarrativeRecordListItemResponse])
 def get_project_characters(
     project_id: UUID,
@@ -308,6 +339,44 @@ def get_project_curation_event_detail(
         project_id=project_id,
         record_id=record_id,
         record_type="event",
+        session=session,
+    )
+
+
+@router.patch(
+    "/{project_id}/curation/characters/{record_id}",
+    response_model=CuratedRecordDetailResponse,
+)
+def patch_project_curation_character(
+    project_id: UUID,
+    record_id: UUID,
+    payload: CuratedRecordUpdateRequest,
+    session: Session = Depends(get_session),
+):
+    return _update_project_curation_record_or_404(
+        project_id=project_id,
+        record_id=record_id,
+        record_type="character",
+        payload=payload,
+        session=session,
+    )
+
+
+@router.patch(
+    "/{project_id}/curation/events/{record_id}",
+    response_model=CuratedRecordDetailResponse,
+)
+def patch_project_curation_event(
+    project_id: UUID,
+    record_id: UUID,
+    payload: CuratedRecordUpdateRequest,
+    session: Session = Depends(get_session),
+):
+    return _update_project_curation_record_or_404(
+        project_id=project_id,
+        record_id=record_id,
+        record_type="event",
+        payload=payload,
         session=session,
     )
 

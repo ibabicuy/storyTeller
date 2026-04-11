@@ -9,6 +9,7 @@ from app.repositories.project_curation import (
     CuratedRecordView,
     get_curated_record_detail,
     list_curated_records,
+    update_curated_record,
 )
 from app.schemas.projects import CuratedEvidenceItemResponse, CuratedRecordDetailResponse, CuratedRecordListItemResponse
 
@@ -76,3 +77,35 @@ def get_project_curation_record_detail(
     if view is None:
         return None
     return build_curated_record_detail(view)
+
+
+def update_project_curation_record(
+    session: Session,
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    record_type: str,
+    canonical_name: str | None,
+    summary: str | None,
+    attributes: dict[str, object] | None,
+) -> CuratedRecordDetailResponse | None:
+    try:
+        curated = update_curated_record(
+            session,
+            project_id=project_id,
+            record_id=record_id,
+            record_type=record_type,
+            canonical_name=canonical_name,
+            summary=summary,
+            attributes=attributes,
+        )
+    except ValueError:
+        return None
+
+    detail = get_project_curation_record_detail(
+        session,
+        project_id=project_id,
+        record_id=curated.id,
+        record_type=record_type,
+    )
+    return detail

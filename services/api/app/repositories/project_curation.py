@@ -129,6 +129,62 @@ def upsert_curated_record_from_source_baseline(
     return curated
 
 
+def update_curated_record(
+    session: Session,
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    record_type: str,
+    canonical_name: str | None,
+    summary: str | None,
+    attributes: dict[str, object] | None,
+) -> CuratedRecord:
+    active_project = session.get(Project, project_id)
+    if active_project is None or active_project.active_revision_id is None:
+        raise ValueError("Project not found.")
+
+    source_statement = (
+        select(NarrativeRecord)
+        .where(NarrativeRecord.project_id == project_id)
+        .where(NarrativeRecord.project_revision_id == active_project.active_revision_id)
+        .where(NarrativeRecord.record_type == record_type)
+        .where(NarrativeRecord.id == record_id)
+    )
+    source_record = session.scalar(source_statement)
+    curated_statement = (
+        select(CuratedRecord)
+        .where(CuratedRecord.project_id == project_id)
+        .where(CuratedRecord.record_type == record_type)
+        .where(CuratedRecord.status == "active")
+        .where(CuratedRecord.id == record_id)
+    )
+    curated = session.scalar(curated_statement)
+
+    if curated is not None:
+        source_record = session.get(NarrativeRecord, curated.source_record_id)
+    elif source_record is not None:
+        curated = upsert_curated_record_from_source_baseline(
+            session,
+            project_id=project_id,
+            source_record_id=source_record.id,
+        )
+
+    if curated is None or source_record is None:
+        raise ValueError("Record not found for project.")
+
+    if canonical_name is not None:
+        curated.canonical_name = canonical_name
+    if summary is not None:
+        curated.summary = summary
+    if attributes is not None:
+        curated.attributes_json = attributes
+
+    session.add(curated)
+    session.commit()
+    session.refresh(curated)
+    return curated
+
+
 def _build_view(record: NarrativeRecord) -> CuratedRecordView:
     curated = next(
         (item for item in record.curated_records if item.status == "active"),
