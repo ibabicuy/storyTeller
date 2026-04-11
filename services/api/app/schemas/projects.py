@@ -203,6 +203,9 @@ class NarrativeRecordListItemResponse(CamelModel):
     )
 
 
+NarrativeRecordListResponse: TypeAlias = list[NarrativeRecordListItemResponse]
+
+
 class CreateProjectUploadForm(CamelModel):
     title: str
     description: str

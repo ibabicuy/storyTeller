@@ -20,6 +20,7 @@ from app.repositories.projects import (
 from app.schemas.projects import (
     AutosaveProjectRequest,
     CreateProjectTextRequest,
+    NarrativeRecordListItemResponse,
     ProjectCreateResponse,
     ProcessingStatusResponse,
     ProjectOverviewResponse,
@@ -27,6 +28,7 @@ from app.schemas.projects import (
 from app.storage.uploads import store_upload
 from app.services.ingestion_status import build_processing_status
 from app.services.project_overview import build_project_create_response, build_project_overview
+from app.services.project_records import list_project_records
 
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -153,6 +155,58 @@ def get_project_endpoint(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return build_project_create_response(project)
+
+
+def _list_project_records_or_404(
+    *,
+    project_id: UUID,
+    record_types: tuple[str, ...],
+    session: Session,
+) -> list[dict[str, Any]]:
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    return [
+        item.model_dump(by_alias=True)
+        for item in list_project_records(session, project_id=project_id, record_types=record_types)
+    ]
+
+
+@router.get("/{project_id}/characters", response_model=list[NarrativeRecordListItemResponse])
+def get_project_characters(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _list_project_records_or_404(
+        project_id=project_id,
+        record_types=("character",),
+        session=session,
+    )
+
+
+@router.get("/{project_id}/events", response_model=list[NarrativeRecordListItemResponse])
+def get_project_events(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _list_project_records_or_404(
+        project_id=project_id,
+        record_types=("event",),
+        session=session,
+    )
+
+
+@router.get("/{project_id}/locations", response_model=list[NarrativeRecordListItemResponse])
+def get_project_locations(
+    project_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _list_project_records_or_404(
+        project_id=project_id,
+        record_types=("location", "organization"),
+        session=session,
+    )
 
 
 def _autosave_or_404(
