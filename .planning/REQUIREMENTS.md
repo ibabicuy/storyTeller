@@ -50,11 +50,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Manual Curation
 
-- [ ] **CURATE-01**: User can edit an extracted character record to correct mistakes.
-- [ ] **CURATE-02**: User can edit an extracted event record to correct mistakes.
-- [ ] **CURATE-03**: User can merge duplicate extracted characters when the system created multiple records for the same person.
-- [ ] **CURATE-04**: User can edit or remove an incorrect extracted relationship.
-- [ ] **CURATE-05**: User can save manual corrections so they remain available when the project is reopened.
+- [x] **CURATE-01**: User can edit an extracted character record to correct mistakes.
+- [x] **CURATE-02**: User can edit an extracted event record to correct mistakes.
+- [x] **CURATE-03**: User can merge duplicate extracted characters when the system created multiple records for the same person.
+- [x] **CURATE-04**: User can edit or remove an incorrect extracted relationship.
+- [x] **CURATE-05**: User can save manual corrections so they remain available when the project is reopened.
 
 ## v2 Requirements
 
@@ -119,11 +119,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EXP-02 | Phase 5 | Pending |
 | EXP-03 | Phase 6 | Pending |
 | EXP-04 | Phase 5 | Pending |
-| CURATE-01 | Phase 4 | Pending |
-| CURATE-02 | Phase 4 | Pending |
-| CURATE-03 | Phase 4 | Pending |
-| CURATE-04 | Phase 4 | Pending |
-| CURATE-05 | Phase 4 | Pending |
+| CURATE-01 | Phase 4 | Complete |
+| CURATE-02 | Phase 4 | Complete |
+| CURATE-03 | Phase 4 | Complete |
+| CURATE-04 | Phase 4 | Complete |
+| CURATE-05 | Phase 4 | Complete |
 
 **Coverage:**
 - v1 requirements: 28 total
@@ -132,4 +132,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-04-09*
-*Last updated: 2026-04-11 after Phase 03 completion*
+*Last updated: 2026-04-11 after Phase 04 completion*

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: planning
-stopped_at: Phase 03 complete; ready to plan Phase 04
-last_updated: "2026-04-11T14:00:10.637Z"
-last_activity: 2026-04-11 -- Completed Phase 03
+stopped_at: Phase 04 complete; ready to plan Phase 05
+last_updated: "2026-04-11T21:05:00.000Z"
+last_activity: 2026-04-11 -- Completed Phase 04
 progress:
   total_phases: 6
-  completed_phases: 3
-  total_plans: 11
-  completed_plans: 11
-  percent: 50
+  completed_phases: 4
+  total_plans: 15
+  completed_plans: 15
+  percent: 67
 ---
 
 # Project State
@@ -21,22 +21,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-11)
 
 **Core value:** Make complex fictional narratives explorable and understandable by turning raw story text into a living story graph that users can inspect and refine.
-**Current focus:** Phase 04 — manual-curation
+**Current focus:** Phase 05 — exploration-ui
 
 ## Current Position
 
-Phase: 4
+Phase: 5
 Plan: Not started
-Status: Ready to plan Phase 04
-Last activity: 2026-04-11 -- Completed Phase 03
+Status: Ready to plan Phase 05
+Last activity: 2026-04-11 -- Completed Phase 04
 
-Progress: [█████░░░░░] 50%
+Progress: [███████░░░] 67%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 11
+- Total plans completed: 15
 - Average duration: 0 min
 - Total execution time: 0.0 hours
 
@@ -47,10 +47,11 @@ Progress: [█████░░░░░] 50%
 | 01 | 5 | Complete | - |
 | 02 | 3 | Complete | - |
 | 03 | 3 | Complete | - |
+| 04 | 4 | Complete | - |
 
 **Recent Trend:**
 
-- Last 5 plans: 02-03, 03-01, 03-02, 03-03, Phase 03 complete
+- Last 5 plans: 04-01, 04-02, 04-03, 04-04, Phase 04 complete
 - Trend: Positive
 
 ## Accumulated Context
@@ -69,6 +70,9 @@ Recent decisions affecting current work:
 - [Phase 03]: Extraction defaults to local Ollama with explicit paid-provider opt-in guardrails.
 - [Phase 03]: Reviewable narrative records persist against the processing revision and only surface through the active revision.
 - [Phase 03]: Projects expose active-revision character, event, and combined location/organization review endpoints.
+- [Phase 04]: Manual corrections live in curated-record overlays so source extraction remains intact and reopenable.
+- [Phase 04]: Low-risk canonical field edits autosave inside the project overview, while merges and relationship removals require explicit confirmation.
+- [Phase 04]: Character and event curation stay evidence-first, with backend refresh after each mutation treated as the canonical UI source of truth.
 
 ### Pending Todos
 
@@ -81,6 +85,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-11T00:00:00Z
-Stopped at: Phase 03 complete; ready to plan Phase 04
+Last session: 2026-04-11T21:05:00Z
+Stopped at: Phase 04 complete; ready to plan Phase 05
 Resume file: .planning/ROADMAP.md

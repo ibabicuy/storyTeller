@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Canonical Story Foundation** - Establish the persistent evidence-first project model that all later extraction and exploration depend on.
 - [x] **Phase 2: Ingestion Orchestration** - Accept supported story inputs, track processing, and support reprocessing within a single project.
 - [x] **Phase 3: Reviewable Extraction** - Produce structured characters, events, locations, and organizations as reviewable narrative records.
-- [ ] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
+- [x] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
 - [ ] **Phase 5: Exploration UI** - Ship the main character, timeline, evidence, search, filter, and spoiler-aware exploration surfaces.
 - [ ] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
 
@@ -75,7 +75,12 @@ Plans:
   3. User can merge duplicate extracted characters into one canonical character record.
   4. User can edit or remove an incorrect extracted relationship.
   5. Manual corrections remain available when the project is reopened.
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [x] 04-01-PLAN.md — Add the canonical curated-record layer and evidence-backed character/event read contracts.
+- [x] 04-02-PLAN.md — Implement character/event curation mutations and canonical-over-baseline persistence.
+- [x] 04-03-PLAN.md — Add duplicate merge lineage and stable-ID relationship correction routes.
+- [x] 04-04-PLAN.md — Build the overview-integrated curation workspace and browser happy-path verification.
 **UI hint**: yes
 
 ### Phase 5: Exploration UI
@@ -112,6 +117,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Canonical Story Foundation | 5/5 | Complete | 2026-04-10 |
 | 2. Ingestion Orchestration | 3/3 | Complete | 2026-04-10 |
 | 3. Reviewable Extraction | 3/3 | Complete | 2026-04-11 |
-| 4. Manual Curation | 0/TBD | Not started | - |
+| 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
 | 5. Exploration UI | 0/TBD | Not started | - |
 | 6. Relationship & Knowledge Views | 0/TBD | Not started | - |
