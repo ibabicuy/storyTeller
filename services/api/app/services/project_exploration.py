@@ -14,7 +14,10 @@ from app.schemas.projects import (
     ExplorationCharacterDetailResponse,
     ExplorationFilterMetadataResponse,
     ExplorationFilterOptionResponse,
+    ExplorationKnowledgeFact,
     ExplorationQueryParams,
+    ExplorationRelationshipItem,
+    ExplorationRelationshipListResponse,
     ExplorationSearchResponse,
     ExplorationSearchResultResponse,
     ExplorationTimelineItemResponse,
@@ -90,6 +93,13 @@ def get_project_exploration_character_detail(
     )
     if detail is None:
         return None
+
+    all_views = list_project_exploration_views(
+        session,
+        project_id=project_id,
+        record_types=("character", "event", "location", "organization"),
+    )
+
     return ExplorationCharacterDetailResponse(
         recordId=str(detail.record_id),
         sourceRecordId=str(detail.source_record_id),
@@ -103,6 +113,8 @@ def get_project_exploration_character_detail(
         sectionLabels=_section_labels(detail),
         isCanonical=detail.is_canonical,
         evidence=[build_exploration_evidence_item(item) for item in detail.evidence],
+        relationships=_build_relationship_items(detail, all_views),
+        knowledgeFacts=_build_knowledge_facts(detail),
     )
 
 
@@ -195,6 +207,39 @@ def search_project_exploration_response(
 ) -> ExplorationSearchResponse:
     results, filters = search_project_exploration(session, project_id=project_id, params=params)
     return ExplorationSearchResponse(results=results, filters=filters)
+
+
+def list_project_exploration_relationships(
+    session: Session,
+    *,
+    project_id: UUID,
+    params: ExplorationQueryParams,
+) -> tuple[list[ExplorationRelationshipItem], ExplorationFilterMetadataResponse]:
+    all_views = list_project_exploration_views(
+        session,
+        project_id=project_id,
+        record_types=("character", "event", "location", "organization"),
+    )
+    filters = _build_filter_metadata(all_views)
+    filtered = _apply_shared_filters(all_views, params)
+
+    items: list[ExplorationRelationshipItem] = []
+    for view in filtered:
+        if view.record_type == "character":
+            items.extend(_build_relationship_items(view, all_views))
+    return items, filters
+
+
+def list_project_exploration_relationships_response(
+    session: Session,
+    *,
+    project_id: UUID,
+    params: ExplorationQueryParams,
+) -> ExplorationRelationshipListResponse:
+    items, filters = list_project_exploration_relationships(
+        session, project_id=project_id, params=params,
+    )
+    return ExplorationRelationshipListResponse(items=items, filters=filters)
 
 
 def _build_timeline_item(view: CuratedRecordView) -> ExplorationTimelineItemResponse:
@@ -398,3 +443,109 @@ def _normalize_query_value(value: str | None) -> str | None:
         return None
     normalized = value.strip().lower()
     return normalized or None
+
+
+def _resolve_target_record_id(
+    views: list[CuratedRecordView],
+    target_name: str,
+) -> tuple[str, str] | None:
+    target_lower = target_name.lower()
+    for view in views:
+        if view.canonical_name.lower() == target_lower:
+            return str(view.record_id), view.record_type
+        aliases = _string_list(view.attributes.get("aliases"))
+        if any(alias.lower() == target_lower for alias in aliases):
+            return str(view.record_id), view.record_type
+    return None
+
+
+def _build_relationship_items(
+    view: CuratedRecordView,
+    all_views: list[CuratedRecordView],
+) -> list[ExplorationRelationshipItem]:
+    relationships = view.attributes.get("relationships")
+    if not isinstance(relationships, list):
+        return []
+
+    items: list[ExplorationRelationshipItem] = []
+    for index, rel in enumerate(relationships):
+        if not isinstance(rel, dict):
+            continue
+        target_name = _optional_string(rel.get("targetName") or rel.get("name")) or ""
+        relationship_type = _optional_string(rel.get("relationshipType")) or "related"
+        summary = _optional_string(rel.get("summary"))
+        rel_id = str(rel.get("id") or f"{view.record_id}-{index}")
+
+        resolved = _resolve_target_record_id(all_views, target_name) if target_name else None
+        target_record_id = resolved[0] if resolved else ""
+        target_record_type = resolved[1] if resolved else "character"
+
+        items.append(
+            ExplorationRelationshipItem(
+                relationshipId=rel_id,
+                sourceRecordId=str(view.record_id),
+                sourceCanonicalName=view.canonical_name,
+                sourceRecordType=view.record_type,
+                targetRecordId=target_record_id,
+                targetCanonicalName=target_name,
+                targetRecordType=target_record_type,
+                relationshipType=relationship_type,
+                summary=summary,
+                evidenceCount=len(view.evidence),
+            )
+        )
+    return items
+
+
+def _build_knowledge_facts(
+    view: CuratedRecordView,
+) -> list[ExplorationKnowledgeFact]:
+    facts: list[ExplorationKnowledgeFact] = []
+    seen_descriptions: set[str] = set()
+
+    evidence_items = [build_exploration_evidence_item(item) for item in view.evidence]
+    first_section = None
+    if view.evidence:
+        for item in view.evidence:
+            if item.chapter_label:
+                first_section = item.chapter_label
+                break
+
+    def _add_fact(description: str, section_label: str | None = None) -> None:
+        if not description or description in seen_descriptions:
+            return
+        seen_descriptions.add(description)
+        fact_id = f"{view.record_id}-fact-{len(facts)}"
+        facts.append(
+            ExplorationKnowledgeFact(
+                factId=fact_id,
+                description=description,
+                sectionLabel=section_label,
+                narrativeOrder=None,
+                evidence=evidence_items if description == view.summary else [],
+            )
+        )
+
+    if view.summary:
+        _add_fact(view.summary, first_section)
+
+    for role in _string_list(view.attributes.get("roles", [])):
+        _add_fact(f"Role: {role}")
+
+    relationships = view.attributes.get("relationships")
+    if isinstance(relationships, list):
+        for rel in relationships:
+            if not isinstance(rel, dict):
+                continue
+            target = _optional_string(rel.get("targetName") or rel.get("name")) or "unknown"
+            rel_summary = _optional_string(rel.get("summary")) or rel.get("relationshipType", "related")
+            _add_fact(f"Connected to {target}: {rel_summary}")
+
+    facts.sort(
+        key=lambda f: (
+            f.section_label is None,
+            f.section_label or "",
+            f.narrative_order or 0,
+        )
+    )
+    return facts

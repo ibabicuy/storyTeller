@@ -382,6 +382,12 @@ class ExplorationCharacterDetailResponse(CamelModel):
         serialization_alias="isCanonical",
     )
     evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
+    relationships: list[ExplorationRelationshipItem] = Field(default_factory=list)
+    knowledge_facts: list[ExplorationKnowledgeFact] = Field(
+        default_factory=list,
+        validation_alias="knowledgeFacts",
+        serialization_alias="knowledgeFacts",
+    )
 
 
 class ExplorationTimelineItemResponse(CamelModel):
@@ -429,6 +435,52 @@ class ExplorationTimelineItemResponse(CamelModel):
 
 class ExplorationTimelineResponse(CamelModel):
     items: list[ExplorationTimelineItemResponse] = Field(default_factory=list)
+    filters: ExplorationFilterMetadataResponse
+
+
+class ExplorationRelationshipItem(CamelModel):
+    relationship_id: str = Field(validation_alias="relationshipId", serialization_alias="relationshipId")
+    source_record_id: str = Field(validation_alias="sourceRecordId", serialization_alias="sourceRecordId")
+    source_canonical_name: str = Field(
+        validation_alias="sourceCanonicalName",
+        serialization_alias="sourceCanonicalName",
+    )
+    source_record_type: NarrativeRecordType = Field(
+        validation_alias="sourceRecordType",
+        serialization_alias="sourceRecordType",
+    )
+    target_record_id: str = Field(validation_alias="targetRecordId", serialization_alias="targetRecordId")
+    target_canonical_name: str = Field(
+        validation_alias="targetCanonicalName",
+        serialization_alias="targetCanonicalName",
+    )
+    target_record_type: NarrativeRecordType = Field(
+        validation_alias="targetRecordType",
+        serialization_alias="targetRecordType",
+    )
+    relationship_type: str = Field(validation_alias="relationshipType", serialization_alias="relationshipType")
+    summary: str | None = None
+    evidence_count: int = Field(validation_alias="evidenceCount", serialization_alias="evidenceCount")
+
+
+class ExplorationKnowledgeFact(CamelModel):
+    fact_id: str = Field(validation_alias="factId", serialization_alias="factId")
+    description: str
+    section_label: str | None = Field(
+        default=None,
+        validation_alias="sectionLabel",
+        serialization_alias="sectionLabel",
+    )
+    narrative_order: int | None = Field(
+        default=None,
+        validation_alias="narrativeOrder",
+        serialization_alias="narrativeOrder",
+    )
+    evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
+
+
+class ExplorationRelationshipListResponse(CamelModel):
+    items: list[ExplorationRelationshipItem] = Field(default_factory=list)
     filters: ExplorationFilterMetadataResponse
 
 
