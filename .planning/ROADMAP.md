@@ -93,7 +93,12 @@ Plans:
   3. User can filter timeline and exploration views by character, location, or story section when that data exists.
   4. User can inspect source evidence for timeline events and search across characters, events, locations, organizations, and aliases within the project.
   5. User can limit exploration to a selected chapter, episode, or equivalent story-progress boundary to reduce spoilers.
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [ ] 05-01-PLAN.md — Lock shared backend exploration contracts for characters, timeline, search, filters, and spoiler boundaries.
+- [ ] 05-02-PLAN.md — Build the project-scoped character atlas and evidence-backed character detail surface.
+- [ ] 05-03-PLAN.md — Build the readable timeline explorer and inline evidence drawer.
+- [ ] 05-04-PLAN.md — Connect shared search, filters, spoiler boundaries, and browser verification across exploration views.
 **UI hint**: yes
 
 ### Phase 6: Relationship & Knowledge Views
@@ -118,5 +123,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 2. Ingestion Orchestration | 3/3 | Complete | 2026-04-10 |
 | 3. Reviewable Extraction | 3/3 | Complete | 2026-04-11 |
 | 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
-| 5. Exploration UI | 0/TBD | Not started | - |
+| 5. Exploration UI | 4/4 | Executed | - |
 | 6. Relationship & Knowledge Views | 0/TBD | Not started | - |
