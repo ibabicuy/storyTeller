@@ -56,6 +56,19 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CURATE-04**: User can edit or remove an incorrect extracted relationship.
 - [x] **CURATE-05**: User can save manual corrections so they remain available when the project is reopened.
 
+### Visual & Interaction Quality
+
+- [ ] **UI-01**: All exploration and curation surfaces share a consistent visual language — typography, color, spacing, and elevation are intentional and cohesive.
+- [ ] **UI-02**: Interactive transitions (panel opens, card selections, drawer animations, tab switches) use smooth micro-animations that reinforce spatial context.
+- [ ] **UI-03**: The product feels production-grade across all views with no jarring style inconsistencies between phases.
+
+### Graph Visualization
+
+- [ ] **GRAPH-01**: User can view character relationships as an interactive 2D force-directed graph within the project exploration workspace.
+- [ ] **GRAPH-02**: User can switch between 2D and 3D graph modes for the character relationship graph and the event timeline graph.
+- [ ] **GRAPH-03**: Clicking a node in the graph opens the entity detail panel without leaving the graph view.
+- [ ] **GRAPH-04**: The graph respects shared search, filter, and spoiler-boundary state from the rest of the exploration workspace.
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.

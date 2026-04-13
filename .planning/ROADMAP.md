@@ -18,6 +18,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
 - [ ] **Phase 5: Exploration UI** - Ship the main character, timeline, evidence, search, filter, and spoiler-aware exploration surfaces.
 - [ ] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
+- [ ] **Phase 7: UI Polish & Interactivity** - Elevate the visual quality, animation, and interactive feel of all existing surfaces into a cohesive, production-grade design.
+- [ ] **Phase 8: Graph Visualization** - Add 2D and 3D interactive graph views for character relationships and event timelines, Obsidian-style canvas navigation.
 
 ## Phase Details
 
@@ -112,10 +114,33 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
+### Phase 7: UI Polish & Interactivity
+**Goal**: All exploration and curation surfaces are visually polished, animated, and feel cohesive — the product matches the quality of the story data it presents.
+**Depends on**: Phase 6
+**Requirements**: UI-01, UI-02, UI-03
+**Success Criteria** (what must be TRUE):
+  1. Character atlas, timeline, relationships tab, curation workspace, and evidence drawer share a consistent, intentional visual language (typography, color, spacing, elevation).
+  2. Interactive transitions — panel opens, card selections, drawer animations, tab switches — use smooth micro-animations that reinforce spatial context.
+  3. The product feels cohesive and production-grade across all views, with no jarring style inconsistencies between phases.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 8: Graph Visualization
+**Goal**: Users can explore the story's character relationships and event timeline as an interactive 2D or 3D graph, Obsidian-canvas style, within the existing project context.
+**Depends on**: Phase 6
+**Requirements**: GRAPH-01, GRAPH-02, GRAPH-03, GRAPH-04
+**Success Criteria** (what must be TRUE):
+  1. User can view all character relationships as an interactive 2D force-directed graph inside the project exploration workspace.
+  2. User can switch to a 3D graph mode for both the character relationship graph and the event timeline graph.
+  3. Clicking a node in the graph opens the entity's detail panel without leaving the graph view — navigation stays in context.
+  4. The graph respects shared search, filter, and spoiler-boundary state from the rest of the exploration workspace.
+**Plans**: TBD
+**UI hint**: yes
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -125,3 +150,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
 | 5. Exploration UI | 4/4 | Executed | - |
 | 6. Relationship & Knowledge Views | 0/TBD | Not started | - |
+| 7. UI Polish & Interactivity | 0/TBD | Not started | - |
+| 8. Graph Visualization | 0/TBD | Not started | - |
