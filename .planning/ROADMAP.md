@@ -111,7 +111,10 @@ Plans:
   1. User can navigate from a character to related events and relationships without losing project context.
   2. User can inspect extracted relationships and the narrative evidence supporting each relationship.
   3. User can view the extracted knowledge state for a character within the supported v1 scope.
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 06-01-PLAN.md — Extend backend API with structured relationship list endpoint, knowledge facts assembly, and TypeScript contracts.
+- [ ] 06-02-PLAN.md — Build frontend Relationships tab, character detail relationship/knowledge sections, and cross-entity navigation with back history.
 **UI hint**: yes
 
 ### Phase 7: UI Polish & Interactivity
@@ -149,6 +152,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 3. Reviewable Extraction | 3/3 | Complete | 2026-04-11 |
 | 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
 | 5. Exploration UI | 4/4 | Executed | - |
-| 6. Relationship & Knowledge Views | 0/TBD | Not started | - |
+| 6. Relationship & Knowledge Views | 0/2 | Planned | - |
 | 7. UI Polish & Interactivity | 0/TBD | Not started | - |
 | 8. Graph Visualization | 0/TBD | Not started | - |
