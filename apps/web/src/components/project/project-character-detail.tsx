@@ -1,12 +1,19 @@
 "use client";
 
-import type { ExplorationCharacterDetailResponse } from "../../lib/api/contracts";
+import type { CuratedEvidenceItemResponse, ExplorationCharacterDetailResponse } from "../../lib/api/contracts";
+import { ProjectDetailBackButton } from "./project-detail-back-button";
+import { ProjectKnowledgeSection } from "./project-knowledge-section";
+import { ProjectRelationshipSection } from "./project-relationship-section";
 
 type ProjectCharacterDetailProps = {
   detail: ExplorationCharacterDetailResponse | null;
+  navigationHistoryDepth: number;
+  onBack: () => void;
+  onEntityClick: (recordId: string, recordType: string) => void;
+  onRelationshipEvidenceClick: (relationshipId: string, evidence: CuratedEvidenceItemResponse[]) => void;
 };
 
-export function ProjectCharacterDetail({ detail }: ProjectCharacterDetailProps) {
+export function ProjectCharacterDetail({ detail, navigationHistoryDepth, onBack, onEntityClick, onRelationshipEvidenceClick }: ProjectCharacterDetailProps) {
   if (!detail) {
     return (
       <section className="panel stack">
@@ -18,6 +25,10 @@ export function ProjectCharacterDetail({ detail }: ProjectCharacterDetailProps) 
 
   return (
     <section className="panel stack" aria-label="Character detail">
+      {navigationHistoryDepth > 0 ? (
+        <ProjectDetailBackButton onClick={onBack} />
+      ) : null}
+
       <div className="button-row">
         <div>
           <span className="pill">Read-first detail</span>
@@ -35,12 +46,15 @@ export function ProjectCharacterDetail({ detail }: ProjectCharacterDetailProps) 
         </div>
       ) : null}
 
-      {detail.relatedEntities.length > 0 ? (
-        <div>
-          <strong>Related entities</strong>
-          <p>{detail.relatedEntities.join(", ")}</p>
-        </div>
-      ) : null}
+      <ProjectRelationshipSection
+        relationships={detail.relationships}
+        onEntityClick={onEntityClick}
+        onEvidenceClick={(relationshipId) => {
+          onRelationshipEvidenceClick(relationshipId, detail.evidence);
+        }}
+      />
+
+      <ProjectKnowledgeSection knowledgeFacts={detail.knowledgeFacts} />
 
       {detail.sectionLabels.length > 0 ? (
         <div className="exploration-chip-row">
