@@ -11,7 +11,7 @@ def test_evidence_links_require_narrative_record_and_source_span(api_client) -> 
             "storyText": "A beginning is the time for taking the most delicate care...",
         },
     )
-    assert create_response.status_code == 201
+    assert create_response.status_code == 202
 
     project = create_response.json()
 

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
+
+_VALID_RELATIONSHIP_TYPES = {"supports", "contradicts", "mentions"}
 
 
 class ExtractionModel(BaseModel):
@@ -12,6 +14,13 @@ class ExtractionModel(BaseModel):
 class EvidenceSnippet(ExtractionModel):
     excerpt_text: str
     relationship_type: Literal["supports", "contradicts", "mentions"] = "supports"
+
+    @field_validator("relationship_type", mode="before")
+    @classmethod
+    def coerce_relationship_type(cls, v: object) -> object:
+        if not isinstance(v, str) or v not in _VALID_RELATIONSHIP_TYPES:
+            return "supports"
+        return v
 
 
 class ExtractionRecordBase(ExtractionModel):
