@@ -278,6 +278,29 @@ textarea {
   background: rgba(255, 250, 242, 0.98);
 }
 
+.exploration-grid,
+.exploration-filter-grid {
+  align-items: start;
+}
+
+.exploration-atlas,
+.exploration-timeline {
+  max-height: 520px;
+  overflow: auto;
+}
+
+.exploration-chip-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.exploration-search-meta {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
 @media (max-width: 720px) {
   .shell {
     padding: 12px;

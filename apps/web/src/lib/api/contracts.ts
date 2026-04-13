@@ -127,3 +127,89 @@ export interface CuratedRelationshipUpdateRequest {
   relationshipType?: string | null;
   summary?: string | null;
 }
+
+export interface ExplorationFilterOptionResponse {
+  value: string;
+  label: string;
+}
+
+export interface ExplorationFilterMetadataResponse {
+  characters: ExplorationFilterOptionResponse[];
+  locations: ExplorationFilterOptionResponse[];
+  sections: ExplorationFilterOptionResponse[];
+}
+
+export interface ExplorationCharacterCardResponse {
+  recordId: string;
+  sourceRecordId: string;
+  canonicalName: string;
+  summary?: string | null;
+  aliases: string[];
+  relatedEntities: string[];
+  evidenceCount: number;
+  sectionLabels: string[];
+  isCanonical: boolean;
+}
+
+export interface ExplorationCharacterListResponse {
+  items: ExplorationCharacterCardResponse[];
+  filters: ExplorationFilterMetadataResponse;
+}
+
+export interface ExplorationCharacterDetailResponse {
+  recordId: string;
+  sourceRecordId: string;
+  recordType: "character";
+  canonicalName: string;
+  summary?: string | null;
+  aliases: string[];
+  relatedEntities: string[];
+  attributes: Record<string, unknown>;
+  evidenceCount: number;
+  sectionLabels: string[];
+  isCanonical: boolean;
+  evidence: CuratedEvidenceItemResponse[];
+}
+
+export interface ExplorationTimelineItemResponse {
+  recordId: string;
+  sourceRecordId: string;
+  canonicalName: string;
+  summary?: string | null;
+  participants: string[];
+  locationName?: string | null;
+  sectionLabels: string[];
+  evidenceCount: number;
+  narrativeOrder?: number | null;
+  orderLabel?: string | null;
+  isOrderApproximate: boolean;
+  evidence: CuratedEvidenceItemResponse[];
+}
+
+export interface ExplorationTimelineResponse {
+  items: ExplorationTimelineItemResponse[];
+  filters: ExplorationFilterMetadataResponse;
+}
+
+export interface ExplorationSearchResultResponse {
+  recordId: string;
+  sourceRecordId: string;
+  recordType: "character" | "event" | "location" | "organization";
+  canonicalName: string;
+  summary?: string | null;
+  matchedOn: string[];
+  sectionLabels: string[];
+}
+
+export interface ExplorationSearchResponse {
+  results: ExplorationSearchResultResponse[];
+  filters: ExplorationFilterMetadataResponse;
+}
+
+export interface ExplorationQueryParams {
+  q?: string;
+  character?: string;
+  location?: string;
+  section?: string;
+  spoilerBoundary?: string;
+}

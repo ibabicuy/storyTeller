@@ -7,6 +7,11 @@ import type {
   CuratedRelationshipUpdateRequest,
   CreateProjectTextRequest,
   CreateProjectUploadRequest,
+  ExplorationCharacterDetailResponse,
+  ExplorationCharacterListResponse,
+  ExplorationQueryParams,
+  ExplorationSearchResponse,
+  ExplorationTimelineResponse,
   ProcessingStatusResponse,
   ProjectOverviewResponse,
 } from "./contracts";
@@ -15,6 +20,19 @@ const RECENT_PROJECTS_KEY = "storyteller.recent-projects";
 
 function getApiBaseUrl() {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8001";
+}
+
+export function normalizeProjectRoute(route: string): string {
+  if (typeof window === "undefined") {
+    return route;
+  }
+
+  try {
+    const url = new URL(route, window.location.origin);
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return route;
+  }
 }
 
 async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
@@ -30,13 +48,38 @@ function projectsEndpoint() {
   return `${getApiBaseUrl()}/api/projects`;
 }
 
+function explorationSearchParams(params: ExplorationQueryParams) {
+  const searchParams = new URLSearchParams();
+  if (params.q) {
+    searchParams.set("q", params.q);
+  }
+  if (params.character) {
+    searchParams.set("character", params.character);
+  }
+  if (params.location) {
+    searchParams.set("location", params.location);
+  }
+  if (params.section) {
+    searchParams.set("section", params.section);
+  }
+  if (params.spoilerBoundary) {
+    searchParams.set("spoilerBoundary", params.spoilerBoundary);
+  }
+  const query = searchParams.toString();
+  return query ? `?${query}` : "";
+}
+
 export function cacheRecentProject(project: ProjectOverviewResponse) {
   if (typeof window === "undefined") {
     return;
   }
 
+  const normalizedProject = {
+    ...project,
+    overviewRoute: normalizeProjectRoute(project.overviewRoute),
+  };
   const current = readRecentProjects().filter((entry) => entry.projectId !== project.projectId);
-  const next = [project, ...current].slice(0, 10);
+  const next = [normalizedProject, ...current].slice(0, 10);
   window.localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(next));
 }
 
@@ -52,7 +95,12 @@ export function readRecentProjects(): ProjectOverviewResponse[] {
 
   try {
     const parsed = JSON.parse(stored) as ProjectOverviewResponse[];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed)
+      ? parsed.map((project) => ({
+          ...project,
+          overviewRoute: normalizeProjectRoute(project.overviewRoute),
+        }))
+      : [];
   } catch {
     return [];
   }
@@ -232,5 +280,41 @@ export async function deleteProjectCurationCharacterRelationship(
     {
       method: "DELETE",
     },
+  );
+}
+
+export async function getProjectExplorationCharacters(
+  projectId: string,
+  params: ExplorationQueryParams,
+): Promise<ExplorationCharacterListResponse> {
+  return requestJson<ExplorationCharacterListResponse>(
+    `${projectsEndpoint()}/${projectId}/exploration/characters${explorationSearchParams(params)}`,
+  );
+}
+
+export async function getProjectExplorationCharacterDetail(
+  projectId: string,
+  recordId: string,
+): Promise<ExplorationCharacterDetailResponse> {
+  return requestJson<ExplorationCharacterDetailResponse>(
+    `${projectsEndpoint()}/${projectId}/exploration/characters/${recordId}`,
+  );
+}
+
+export async function getProjectExplorationTimeline(
+  projectId: string,
+  params: ExplorationQueryParams,
+): Promise<ExplorationTimelineResponse> {
+  return requestJson<ExplorationTimelineResponse>(
+    `${projectsEndpoint()}/${projectId}/exploration/timeline${explorationSearchParams(params)}`,
+  );
+}
+
+export async function getProjectExplorationSearch(
+  projectId: string,
+  params: ExplorationQueryParams,
+): Promise<ExplorationSearchResponse> {
+  return requestJson<ExplorationSearchResponse>(
+    `${projectsEndpoint()}/${projectId}/exploration/search${explorationSearchParams(params)}`,
   );
 }
