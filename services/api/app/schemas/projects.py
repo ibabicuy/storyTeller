@@ -286,6 +286,184 @@ class CuratedRelationshipUpdateRequest(CamelModel):
     summary: str | None = None
 
 
+class ExplorationQueryParams(CamelModel):
+    q: str | None = None
+    character: str | None = None
+    location: str | None = None
+    section: str | None = None
+    spoiler_boundary: str | None = Field(
+        default=None,
+        validation_alias="spoilerBoundary",
+        serialization_alias="spoilerBoundary",
+    )
+
+
+class ExplorationFilterOptionResponse(CamelModel):
+    value: str
+    label: str
+
+
+class ExplorationFilterMetadataResponse(CamelModel):
+    characters: list[ExplorationFilterOptionResponse] = Field(default_factory=list)
+    locations: list[ExplorationFilterOptionResponse] = Field(default_factory=list)
+    sections: list[ExplorationFilterOptionResponse] = Field(default_factory=list)
+
+
+class ExplorationCharacterCardResponse(CamelModel):
+    record_id: str = Field(validation_alias="recordId", serialization_alias="recordId")
+    source_record_id: str = Field(
+        validation_alias="sourceRecordId",
+        serialization_alias="sourceRecordId",
+    )
+    canonical_name: str = Field(
+        validation_alias="canonicalName",
+        serialization_alias="canonicalName",
+    )
+    summary: str | None = None
+    aliases: list[str] = Field(default_factory=list)
+    related_entities: list[str] = Field(
+        default_factory=list,
+        validation_alias="relatedEntities",
+        serialization_alias="relatedEntities",
+    )
+    evidence_count: int = Field(
+        validation_alias="evidenceCount",
+        serialization_alias="evidenceCount",
+    )
+    section_labels: list[str] = Field(
+        default_factory=list,
+        validation_alias="sectionLabels",
+        serialization_alias="sectionLabels",
+    )
+    is_canonical: bool = Field(
+        validation_alias="isCanonical",
+        serialization_alias="isCanonical",
+    )
+
+
+class ExplorationCharacterListResponse(CamelModel):
+    items: list[ExplorationCharacterCardResponse] = Field(default_factory=list)
+    filters: ExplorationFilterMetadataResponse
+
+
+class ExplorationCharacterDetailResponse(CamelModel):
+    record_id: str = Field(validation_alias="recordId", serialization_alias="recordId")
+    source_record_id: str = Field(
+        validation_alias="sourceRecordId",
+        serialization_alias="sourceRecordId",
+    )
+    record_type: NarrativeRecordType = Field(
+        validation_alias="recordType",
+        serialization_alias="recordType",
+    )
+    canonical_name: str = Field(
+        validation_alias="canonicalName",
+        serialization_alias="canonicalName",
+    )
+    summary: str | None = None
+    aliases: list[str] = Field(default_factory=list)
+    related_entities: list[str] = Field(
+        default_factory=list,
+        validation_alias="relatedEntities",
+        serialization_alias="relatedEntities",
+    )
+    attributes: dict[str, object] = Field(default_factory=dict)
+    evidence_count: int = Field(
+        validation_alias="evidenceCount",
+        serialization_alias="evidenceCount",
+    )
+    section_labels: list[str] = Field(
+        default_factory=list,
+        validation_alias="sectionLabels",
+        serialization_alias="sectionLabels",
+    )
+    is_canonical: bool = Field(
+        validation_alias="isCanonical",
+        serialization_alias="isCanonical",
+    )
+    evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
+
+
+class ExplorationTimelineItemResponse(CamelModel):
+    record_id: str = Field(validation_alias="recordId", serialization_alias="recordId")
+    source_record_id: str = Field(
+        validation_alias="sourceRecordId",
+        serialization_alias="sourceRecordId",
+    )
+    canonical_name: str = Field(
+        validation_alias="canonicalName",
+        serialization_alias="canonicalName",
+    )
+    summary: str | None = None
+    participants: list[str] = Field(default_factory=list)
+    location_name: str | None = Field(
+        default=None,
+        validation_alias="locationName",
+        serialization_alias="locationName",
+    )
+    section_labels: list[str] = Field(
+        default_factory=list,
+        validation_alias="sectionLabels",
+        serialization_alias="sectionLabels",
+    )
+    evidence_count: int = Field(
+        validation_alias="evidenceCount",
+        serialization_alias="evidenceCount",
+    )
+    narrative_order: int | None = Field(
+        default=None,
+        validation_alias="narrativeOrder",
+        serialization_alias="narrativeOrder",
+    )
+    order_label: str | None = Field(
+        default=None,
+        validation_alias="orderLabel",
+        serialization_alias="orderLabel",
+    )
+    is_order_approximate: bool = Field(
+        validation_alias="isOrderApproximate",
+        serialization_alias="isOrderApproximate",
+    )
+    evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
+
+
+class ExplorationTimelineResponse(CamelModel):
+    items: list[ExplorationTimelineItemResponse] = Field(default_factory=list)
+    filters: ExplorationFilterMetadataResponse
+
+
+class ExplorationSearchResultResponse(CamelModel):
+    record_id: str = Field(validation_alias="recordId", serialization_alias="recordId")
+    source_record_id: str = Field(
+        validation_alias="sourceRecordId",
+        serialization_alias="sourceRecordId",
+    )
+    record_type: NarrativeRecordType = Field(
+        validation_alias="recordType",
+        serialization_alias="recordType",
+    )
+    canonical_name: str = Field(
+        validation_alias="canonicalName",
+        serialization_alias="canonicalName",
+    )
+    summary: str | None = None
+    matched_on: list[str] = Field(
+        default_factory=list,
+        validation_alias="matchedOn",
+        serialization_alias="matchedOn",
+    )
+    section_labels: list[str] = Field(
+        default_factory=list,
+        validation_alias="sectionLabels",
+        serialization_alias="sectionLabels",
+    )
+
+
+class ExplorationSearchResponse(CamelModel):
+    results: list[ExplorationSearchResultResponse] = Field(default_factory=list)
+    filters: ExplorationFilterMetadataResponse
+
+
 class NarrativeRecordListItemResponse(CamelModel):
     record_type: NarrativeRecordType = Field(
         validation_alias="recordType",

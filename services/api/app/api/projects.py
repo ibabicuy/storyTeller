@@ -25,6 +25,11 @@ from app.schemas.projects import (
     CuratedRecordUpdateRequest,
     CuratedRelationshipUpdateRequest,
     CreateProjectTextRequest,
+    ExplorationCharacterDetailResponse,
+    ExplorationCharacterListResponse,
+    ExplorationQueryParams,
+    ExplorationSearchResponse,
+    ExplorationTimelineResponse,
     NarrativeRecordListItemResponse,
     ProjectCreateResponse,
     ProcessingStatusResponse,
@@ -39,6 +44,12 @@ from app.services.project_curation import (
     remove_project_curation_character_relationship,
     update_project_curation_record,
     update_project_curation_character_relationship,
+)
+from app.services.project_exploration import (
+    get_project_exploration_character_detail,
+    list_project_exploration_characters,
+    list_project_exploration_timeline_response,
+    search_project_exploration_response,
 )
 from app.services.project_overview import build_project_create_response, build_project_overview
 from app.services.project_records import list_project_records
@@ -311,6 +322,42 @@ def _remove_character_relationship_or_404(
     return detail.model_dump(by_alias=True)
 
 
+def _list_project_exploration_characters_or_404(
+    *,
+    project_id: UUID,
+    params: ExplorationQueryParams,
+    session: Session,
+) -> ExplorationCharacterListResponse:
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    items, filters = list_project_exploration_characters(
+        session,
+        project_id=project_id,
+        params=params,
+    )
+    return ExplorationCharacterListResponse(items=items, filters=filters)
+
+
+def _get_project_exploration_character_detail_or_404(
+    *,
+    project_id: UUID,
+    record_id: UUID,
+    session: Session,
+) -> ExplorationCharacterDetailResponse:
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    detail = get_project_exploration_character_detail(
+        session,
+        project_id=project_id,
+        record_id=record_id,
+    )
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    return detail
+
+
 @router.get("/{project_id}/characters", response_model=list[NarrativeRecordListItemResponse])
 def get_project_characters(
     project_id: UUID,
@@ -344,6 +391,76 @@ def get_project_locations(
         project_id=project_id,
         record_types=("location", "organization"),
         session=session,
+    )
+
+
+@router.get(
+    "/{project_id}/exploration/characters",
+    response_model=ExplorationCharacterListResponse,
+)
+def get_project_exploration_characters(
+    project_id: UUID,
+    params: ExplorationQueryParams = Depends(),
+    session: Session = Depends(get_session),
+):
+    return _list_project_exploration_characters_or_404(
+        project_id=project_id,
+        params=params,
+        session=session,
+    )
+
+
+@router.get(
+    "/{project_id}/exploration/characters/{record_id}",
+    response_model=ExplorationCharacterDetailResponse,
+)
+def get_project_exploration_character_detail_endpoint(
+    project_id: UUID,
+    record_id: UUID,
+    session: Session = Depends(get_session),
+):
+    return _get_project_exploration_character_detail_or_404(
+        project_id=project_id,
+        record_id=record_id,
+        session=session,
+    )
+
+
+@router.get(
+    "/{project_id}/exploration/timeline",
+    response_model=ExplorationTimelineResponse,
+)
+def get_project_exploration_timeline(
+    project_id: UUID,
+    params: ExplorationQueryParams = Depends(),
+    session: Session = Depends(get_session),
+):
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return list_project_exploration_timeline_response(
+        session,
+        project_id=project_id,
+        params=params,
+    )
+
+
+@router.get(
+    "/{project_id}/exploration/search",
+    response_model=ExplorationSearchResponse,
+)
+def get_project_exploration_search(
+    project_id: UUID,
+    params: ExplorationQueryParams = Depends(),
+    session: Session = Depends(get_session),
+):
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return search_project_exploration_response(
+        session,
+        project_id=project_id,
+        params=params,
     )
 
 
