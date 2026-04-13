@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { ProjectOverviewResponse } from "../../lib/api/contracts";
-import { readRecentProjects } from "../../lib/api/projects";
+import { normalizeProjectRoute, readRecentProjects } from "../../lib/api/projects";
 
 export default function ProjectsIndexPage() {
   const [projects, setProjects] = useState<ProjectOverviewResponse[]>([]);
@@ -25,7 +25,11 @@ export default function ProjectsIndexPage() {
         ) : (
           <div className="card-list">
             {projects.map((project) => (
-              <Link key={project.projectId} href={project.overviewRoute} className="card-link">
+              <Link
+                key={project.projectId}
+                href={normalizeProjectRoute(project.overviewRoute)}
+                className="card-link"
+              >
                 <strong>{project.title}</strong>
                 <p>{project.description}</p>
               </Link>

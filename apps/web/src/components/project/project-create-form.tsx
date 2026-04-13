@@ -3,7 +3,11 @@
 import { startTransition, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { createProjectFromText, createProjectFromUpload } from "../../lib/api/projects";
+import {
+  createProjectFromText,
+  createProjectFromUpload,
+  normalizeProjectRoute,
+} from "../../lib/api/projects";
 import { SourceInputPanel } from "./source-input-panel";
 
 export function ProjectCreateForm() {
@@ -51,7 +55,7 @@ export function ProjectCreateForm() {
           });
 
       startTransition(() => {
-        router.push(project.overviewRoute);
+        router.push(normalizeProjectRoute(project.overviewRoute));
       });
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Project creation failed.");
