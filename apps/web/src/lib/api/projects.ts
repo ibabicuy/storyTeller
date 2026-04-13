@@ -10,6 +10,7 @@ import type {
   ExplorationCharacterDetailResponse,
   ExplorationCharacterListResponse,
   ExplorationQueryParams,
+  ExplorationRelationshipListResponse,
   ExplorationSearchResponse,
   ExplorationTimelineResponse,
   ProcessingStatusResponse,
@@ -316,5 +317,14 @@ export async function getProjectExplorationSearch(
 ): Promise<ExplorationSearchResponse> {
   return requestJson<ExplorationSearchResponse>(
     `${projectsEndpoint()}/${projectId}/exploration/search${explorationSearchParams(params)}`,
+  );
+}
+
+export async function getProjectExplorationRelationships(
+  projectId: string,
+  params: ExplorationQueryParams,
+): Promise<ExplorationRelationshipListResponse> {
+  return requestJson<ExplorationRelationshipListResponse>(
+    `${projectsEndpoint()}/${projectId}/exploration/relationships${explorationSearchParams(params)}`,
   );
 }

@@ -169,6 +169,8 @@ export interface ExplorationCharacterDetailResponse {
   sectionLabels: string[];
   isCanonical: boolean;
   evidence: CuratedEvidenceItemResponse[];
+  relationships: ExplorationRelationshipItem[];
+  knowledgeFacts: ExplorationKnowledgeFact[];
 }
 
 export interface ExplorationTimelineItemResponse {
@@ -189,6 +191,32 @@ export interface ExplorationTimelineItemResponse {
 export interface ExplorationTimelineResponse {
   items: ExplorationTimelineItemResponse[];
   filters: ExplorationFilterMetadataResponse;
+}
+
+export interface ExplorationRelationshipItem {
+  relationshipId: string;
+  sourceRecordId: string;
+  sourceCanonicalName: string;
+  sourceRecordType: "character" | "event" | "location" | "organization";
+  targetRecordId: string;
+  targetCanonicalName: string;
+  targetRecordType: "character" | "event" | "location" | "organization";
+  relationshipType: string;
+  summary?: string | null;
+  evidenceCount: number;
+}
+
+export interface ExplorationRelationshipListResponse {
+  items: ExplorationRelationshipItem[];
+  filters: ExplorationFilterMetadataResponse;
+}
+
+export interface ExplorationKnowledgeFact {
+  factId: string;
+  description: string;
+  sectionLabel?: string | null;
+  narrativeOrder?: number | null;
+  evidence: CuratedEvidenceItemResponse[];
 }
 
 export interface ExplorationSearchResultResponse {

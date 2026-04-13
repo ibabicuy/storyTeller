@@ -28,6 +28,7 @@ from app.schemas.projects import (
     ExplorationCharacterDetailResponse,
     ExplorationCharacterListResponse,
     ExplorationQueryParams,
+    ExplorationRelationshipListResponse,
     ExplorationSearchResponse,
     ExplorationTimelineResponse,
     NarrativeRecordListItemResponse,
@@ -48,6 +49,7 @@ from app.services.project_curation import (
 from app.services.project_exploration import (
     get_project_exploration_character_detail,
     list_project_exploration_characters,
+    list_project_exploration_relationships_response,
     list_project_exploration_timeline_response,
     search_project_exploration_response,
 )
@@ -458,6 +460,25 @@ def get_project_exploration_search(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return search_project_exploration_response(
+        session,
+        project_id=project_id,
+        params=params,
+    )
+
+
+@router.get(
+    "/{project_id}/exploration/relationships",
+    response_model=ExplorationRelationshipListResponse,
+)
+def get_project_exploration_relationships(
+    project_id: UUID,
+    params: ExplorationQueryParams = Depends(),
+    session: Session = Depends(get_session),
+):
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return list_project_exploration_relationships_response(
         session,
         project_id=project_id,
         params=params,
