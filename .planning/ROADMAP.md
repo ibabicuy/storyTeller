@@ -17,9 +17,11 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Reviewable Extraction** - Produce structured characters, events, locations, and organizations as reviewable narrative records.
 - [x] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
 - [ ] **Phase 5: Exploration UI** - Ship the main character, timeline, evidence, search, filter, and spoiler-aware exploration surfaces.
-- [ ] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
+- [x] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
 - [ ] **Phase 7: UI Polish & Interactivity** - Elevate the visual quality, animation, and interactive feel of all existing surfaces into a cohesive, production-grade design.
 - [ ] **Phase 8: Graph Visualization** - Add 2D and 3D interactive graph views for character relationships and event timelines, Obsidian-style canvas navigation.
+- [ ] **Phase 9: Story Indexing with LlamaIndex** - Index canonical story text with LlamaIndex to provide a reusable retrieval interface (chunks, embeddings, semantic search) that downstream extraction and agents can consume.
+- [ ] **Phase 10: Prompt Engineering & Experimentation** - Integrate LangChain agents on top of the LlamaIndex retrieval interface and use LangSmith to track prompt experiments, enabling measurable iteration on extraction quality.
 
 ## Phase Details
 
@@ -113,8 +115,8 @@ Plans:
   3. User can view the extracted knowledge state for a character within the supported v1 scope.
 **Plans**: 2 plans
 Plans:
-- [ ] 06-01-PLAN.md — Extend backend API with structured relationship list endpoint, knowledge facts assembly, and TypeScript contracts.
-- [ ] 06-02-PLAN.md — Build frontend Relationships tab, character detail relationship/knowledge sections, and cross-entity navigation with back history.
+- [x] 06-01-PLAN.md — Extend backend API with structured relationship list endpoint, knowledge facts assembly, and TypeScript contracts.
+- [x] 06-02-PLAN.md — Build frontend Relationships tab, character detail relationship/knowledge sections, and cross-entity navigation with back history.
 **UI hint**: yes
 
 ### Phase 7: UI Polish & Interactivity
@@ -140,10 +142,30 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
+### Phase 9: Story Indexing with LlamaIndex
+**Goal**: Canonical story text is indexed with LlamaIndex and exposed through a reusable retrieval interface so downstream extraction, agents, and exploration features can query the story semantically instead of re-reading raw text.
+**Depends on**: Phase 3
+**Requirements**: INDEX-01, INDEX-02, INDEX-03
+**Success Criteria** (what must be TRUE):
+  1. Story text is chunked, embedded, and persisted to a LlamaIndex-backed store per project revision.
+  2. Backend exposes a retrieval interface (semantic search + chunk fetch) that other services can call to pull relevant story passages for a query.
+  3. Re-ingestion re-indexes the story and invalidates the previous index without leaving orphaned embeddings.
+**Plans**: TBD
+
+### Phase 10: Prompt Engineering & Experimentation
+**Goal**: Replace ad-hoc prompt strings with a LangChain-based extraction pipeline that consumes the Phase 9 LlamaIndex retrieval interface, and use LangSmith to track prompt experiments — enabling measurable iteration on extraction quality.
+**Depends on**: Phase 9
+**Requirements**: PROMPT-01, PROMPT-02, PROMPT-03
+**Success Criteria** (what must be TRUE):
+  1. Extraction uses a LangChain chain (prompt template + output parser) that retrieves story context through the LlamaIndex interface instead of raw string concatenation.
+  2. Prompt variants can be defined, run against a test corpus, and compared via LangSmith tracing or a local evaluation harness.
+  3. Extraction accuracy (measured by validation pass rate and record completeness) improves over the baseline prompt through at least one tracked experiment iteration.
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -152,6 +174,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 3. Reviewable Extraction | 3/3 | Complete | 2026-04-11 |
 | 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
 | 5. Exploration UI | 4/4 | Executed | - |
-| 6. Relationship & Knowledge Views | 0/2 | Planned | - |
+| 6. Relationship & Knowledge Views | 2/2 | Complete | 2026-04-15 |
 | 7. UI Polish & Interactivity | 0/TBD | Not started | - |
 | 8. Graph Visualization | 0/TBD | Not started | - |
+| 9. Story Indexing with LlamaIndex | 0/TBD | Not started | - |
+| 10. Prompt Engineering & Experimentation | 0/TBD | Not started | - |
