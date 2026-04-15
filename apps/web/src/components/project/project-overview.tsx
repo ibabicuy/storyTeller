@@ -58,20 +58,20 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   const autosave = useProjectAutosave({ project });
 
   useEffect(() => {
-    if (!autosave.savedProject) {
+    if (autosave.status !== "saved" || !autosave.savedProject) {
       return;
     }
     setProject(autosave.savedProject);
     setProcessingStatus((current) => autosave.savedProject?.processingStatus ?? current);
     cacheRecentProject(autosave.savedProject);
-  }, [autosave.savedProject]);
+  }, [autosave.status, autosave.savedProject]);
+
+  const isPolling = processingStatus?.currentRun != null
+    && processingStatus.currentRun.stage !== "completed"
+    && processingStatus.currentRun.stage !== "failed";
 
   useEffect(() => {
-    if (!processingStatus?.currentRun) {
-      return;
-    }
-
-    if (processingStatus.currentRun.stage === "completed" || processingStatus.currentRun.stage === "failed") {
+    if (!isPolling) {
       return;
     }
 
@@ -97,7 +97,7 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [processingStatus, projectId]);
+  }, [isPolling, projectId]);
 
   if (error) {
     return (

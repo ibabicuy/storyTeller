@@ -7,14 +7,56 @@ from app.services.extraction.base import ExtractionError
 from app.services.extraction.config import ExtractionConfig
 
 
+_SCHEMA_EXAMPLE = """\
+{
+  "records": [
+    {
+      "record_type": "character",
+      "canonical_name": "Frodo Baggins",
+      "summary": "A hobbit who carries the One Ring to Mount Doom.",
+      "attributes": {
+        "aliases": ["Mr. Underhill"],
+        "roles": ["Ring-bearer"],
+        "relationships": [
+          {"targetName": "Samwise Gamgee", "relationshipType": "companion", "summary": "Loyal friend and gardener"}
+        ]
+      },
+      "evidence": [
+        {"excerpt_text": "Frodo felt the weight of the Ring around his neck.", "relationship_type": "supports"}
+      ]
+    },
+    {
+      "record_type": "event",
+      "canonical_name": "Council of Elrond",
+      "summary": "A council held to decide the fate of the One Ring.",
+      "attributes": {},
+      "evidence": [
+        {"excerpt_text": "The council gathered in the House of Elrond.", "relationship_type": "supports"}
+      ]
+    }
+  ]
+}"""
+
+
 def _build_prompt(story_text: str) -> str:
     return (
-        "Extract narrative records from the story text and return strict JSON "
-        'with shape {"records":[...]} using only record_type values '
-        '"character", "event", "location", or "organization". '
-        "Each record needs canonical_name, optional summary, optional attributes object, "
-        "and optional evidence array with excerpt_text and relationship_type.\n\n"
-        f"Story:\n{story_text}"
+        "You are a narrative extraction engine. Read the story text below and extract "
+        "all narrative records. Return ONLY valid JSON matching this exact schema.\n\n"
+        "RULES:\n"
+        '- The root object MUST have a single key "records" containing an array.\n'
+        '- Each record MUST have "record_type" (one of: "character", "event", "location", "organization") '
+        'and "canonical_name" (string).\n'
+        '- Each record MAY have "summary" (string or null), "attributes" (object, default {}), '
+        'and "evidence" (array, default []).\n'
+        "- For characters, attributes SHOULD include: "
+        '"aliases" (string array), "roles" (string array), '
+        '"relationships" (array of {targetName, relationshipType, summary}).\n'
+        '- Each evidence item MUST have "excerpt_text" (string) and '
+        '"relationship_type" (one of: "supports", "contradicts", "mentions", default "supports").\n'
+        "- Do NOT include any keys not listed above. Do NOT wrap in markdown code fences.\n"
+        "- Output ONLY the JSON object, nothing else.\n\n"
+        f"EXAMPLE OUTPUT:\n{_SCHEMA_EXAMPLE}\n\n"
+        f"STORY TEXT:\n{story_text}"
     )
 
 
@@ -40,7 +82,7 @@ class OllamaExtractionProvider:
             method="POST",
         )
         try:
-            with request.urlopen(http_request, timeout=60) as response:
+            with request.urlopen(http_request, timeout=300) as response:
                 body = json.loads(response.read().decode("utf-8"))
         except error.URLError as exc:
             raise ExtractionError("Extraction failed because the Ollama provider could not be reached.") from exc

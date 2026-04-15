@@ -7,7 +7,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.projects import router as projects_router
-from app.db.session import create_all_tables, reset_all_tables, schema_needs_reset
+from app.db.session import create_all_tables, get_db_session, reset_all_tables, schema_needs_reset
+from app.seed import seed_demo_project
 from app.workers.ingestion_loop import start_ingestion_worker
 
 
@@ -19,6 +20,12 @@ async def lifespan(_: FastAPI):
         reset_all_tables()
     else:
         create_all_tables()
+
+    session = get_db_session()
+    try:
+        seed_demo_project(session)
+    finally:
+        session.close()
 
     worker = start_ingestion_worker()
     try:
