@@ -1,3 +1,4 @@
+import * as React from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -40,16 +41,39 @@ const buttonVariants = cva(
   }
 )
 
+type ButtonProps = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /**
+     * When true, wraps the child element instead of rendering a native <button>.
+     * Maps to base-ui's `render` prop. Use this to compose with Next.js <Link>
+     * or other custom elements while inheriting Button styles.
+     */
+    asChild?: boolean
+  }
+
 function Button({
   className,
   variant = "default",
   size = "default",
+  asChild,
+  render,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
+  // Prefer explicit render prop. If asChild is set and the single child is a
+  // ReactElement, surface it as the render target (same semantics as Radix Slot).
+  let resolvedRender = render
+  if (!resolvedRender && asChild && React.isValidElement(children)) {
+    resolvedRender = children as React.ReactElement
+  }
+
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      nativeButton={!asChild && !resolvedRender}
+      render={resolvedRender}
+      {...(resolvedRender ? {} : { children })}
       {...props}
     />
   )

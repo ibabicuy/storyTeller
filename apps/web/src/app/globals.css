@@ -7,7 +7,10 @@
  *
  * Legacy Phase 6 classes are preserved below the @theme block and removed
  * incrementally:
- *   - Slice 2 (Plan 07-02) removes: .shell*, .panel, .button, .field, .meta-grid
+ *   - Slice 2 Task 2 (Plan 07-02) REMOVED all outer app-chrome class families
+ *     (shell migrated to Tailwind utilities + shadcn Card + Separator + ShellNav)
+ *   - Slice 2 Task 3 (Plan 07-02) removes: .panel, .button (+secondary), .field
+ *     (incl. label/textarea/input), .meta-grid, .status
  *   - Slice 3 (Plan 07-03) removes: .card-link*, .pill, .exploration-chip-row
  *   - Slice 4 (Plan 07-04) removes: .curation-evidence-card
  *   - Slice 5 (Plan 07-05) removes: remaining .curation-* classes
@@ -172,51 +175,10 @@ textarea {
   font: inherit;
 }
 
-.shell {
-  min-height: 100vh;
-  padding: 24px;
-}
-
-.shell__frame {
-  max-width: 1120px;
-  margin: 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 28px;
-  background: var(--card);
-  box-shadow: var(--shadow-elevated);
-  overflow: hidden;
-}
-
-.shell__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: center;
-  padding: 20px 28px;
-  border-bottom: 1px solid var(--border);
-  background: var(--card);
-}
-
-.shell__brand {
-  font-size: 0.82rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.shell__nav {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.shell__nav a {
-  text-decoration: none;
-  padding: 10px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-}
+/* Outer app-chrome class families REMOVED in Slice 2 Task 2 (Plan 07-02) —
+ * shell migrated to Tailwind utilities + shadcn Card + Separator + ShellNav
+ * in apps/web/src/app/layout.tsx.
+ */
 
 .page {
   padding: 28px;
@@ -434,11 +396,6 @@ textarea {
 }
 
 @media (max-width: 720px) {
-  .shell {
-    padding: 12px;
-  }
-
-  .shell__header,
   .page {
     padding: 18px;
   }

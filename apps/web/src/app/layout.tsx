@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+
+import { Card } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { ShellNav } from "@/components/shell-nav";
 
 import "./globals.css";
 
@@ -16,21 +19,20 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="font-sans antialiased">
-        <div className="shell">
-          <div className="shell__frame">
-            <header className="shell__header">
+        <div className="min-h-screen bg-[--background] p-6">
+          <Card className="mx-auto max-w-[1120px] rounded-3xl p-0 gap-0 shadow-[var(--shadow-elevated)] overflow-hidden">
+            <header className="flex items-center justify-between gap-6 px-8 py-6">
               <div>
-                <div className="shell__brand">Narrative Intelligence Platform</div>
-                <strong>Storyteller</strong>
+                <div className="text-[15px] tracking-[0.12em] uppercase text-[--muted-foreground]">
+                  Narrative Intelligence Platform
+                </div>
+                <strong className="text-[20px] leading-[1.2]">Storyteller</strong>
               </div>
-              <nav className="shell__nav" aria-label="Primary">
-                <Link href="/">Overview</Link>
-                <Link href="/projects/new">New project</Link>
-                <Link href="/projects">Projects</Link>
-              </nav>
+              <ShellNav />
             </header>
-            <main>{children}</main>
-          </div>
+            <Separator />
+            <main className="px-8 pb-10 pt-6">{children}</main>
+          </Card>
         </div>
       </body>
     </html>
