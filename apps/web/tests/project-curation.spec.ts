@@ -14,7 +14,29 @@ test("edits a character and confirms a destructive merge flow from the curation 
   const projectUrl = new URL(page.url());
   const projectId = projectUrl.pathname.split("/").pop();
 
-  let characterDetail = {
+  let characterDetail: {
+    recordId: string;
+    sourceRecordId: string;
+    recordType: string;
+    canonicalName: string;
+    summary: string;
+    attributes: Record<string, unknown>;
+    evidenceCount: number;
+    isCanonical: boolean;
+    status: string;
+    mergedIntoId: string | null;
+    evidence: Array<{
+      evidenceLinkId: string;
+      sourceSpanId: string;
+      sourceDocumentId: string;
+      relationshipType: string;
+      startOffset: number;
+      endOffset: number;
+      excerptText: string;
+      chapterLabel: string | null;
+      pageNumber: number | null;
+    }>;
+  } = {
     recordId: "curated-tenar",
     sourceRecordId: "source-tenar",
     recordType: "character",

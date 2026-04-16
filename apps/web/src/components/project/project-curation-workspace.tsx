@@ -18,6 +18,9 @@ import {
   updateProjectCurationCharacterRelationship,
   updateProjectCurationEvent,
 } from "../../lib/api/projects";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { AlertTriangle } from "lucide-react";
 import { ProjectCurationDetail } from "./project-curation-detail";
 import { ProjectCurationRecordList } from "./project-curation-record-list";
 import { ProjectMergeDialog } from "./project-merge-dialog";
@@ -185,25 +188,30 @@ export function ProjectCurationWorkspace({ projectId }: ProjectCurationWorkspace
   }
 
   return (
-    <section className="panel stack" aria-label="Project curation workspace">
-      <div className="button-row">
-        <div>
-          <span className="pill">Manual curation</span>
-          <h2>Review and correct extracted story records</h2>
-        </div>
+    <section className="flex flex-col gap-6" aria-label="Project curation workspace">
+      <div className="flex items-center gap-3">
+        <h2 className="text-[18px] font-semibold leading-[1.3]">Review and correct extracted story records</h2>
+        <Badge variant="outline">Manual curation</Badge>
       </div>
-      <p className="muted">
+      <p className="text-[15px] text-muted-foreground leading-[1.4]">
         Character and event curation stays evidence-backed: low-risk edits autosave, destructive changes require confirmation.
       </p>
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Something went wrong</AlertTitle>
+          <AlertDescription>{error}. Retry, or refresh the page if the problem continues.</AlertDescription>
+        </Alert>
+      ) : null}
 
-      <div className="grid grid--three curation-shell">
+      <div className="grid grid-cols-[minmax(280px,360px)_minmax(280px,360px)_1fr] gap-6 items-start">
         <ProjectCurationRecordList
           title="Characters"
           records={characterRecords}
           selectedRecordId={selectedRecord?.recordType === "character" ? selectedRecord.recordId : null}
-          emptyMessage={isLoadingLists ? "Loading characters..." : "No extracted characters available yet."}
+          isLoading={isLoadingLists}
+          emptyMessage="No extracted characters available yet."
           onSelect={(recordId) => setSelectedRecord({ recordId, recordType: "character" })}
         />
 
@@ -211,7 +219,8 @@ export function ProjectCurationWorkspace({ projectId }: ProjectCurationWorkspace
           title="Events"
           records={eventRecords}
           selectedRecordId={selectedRecord?.recordType === "event" ? selectedRecord.recordId : null}
-          emptyMessage={isLoadingLists ? "Loading events..." : "No extracted events available yet."}
+          isLoading={isLoadingLists}
+          emptyMessage="No extracted events available yet."
           onSelect={(recordId) => setSelectedRecord({ recordId, recordType: "event" })}
         />
 

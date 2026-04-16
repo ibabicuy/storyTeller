@@ -280,29 +280,14 @@ textarea {
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 
-.curation-shell {
-  align-items: start;
-}
+/* Slice 5 Task 2 removed .curation-shell, .curation-grid, .curation-relationship-card,
+ * .curation-inline-confirm. .curation-dialog retained for Task 3.
+ */
 
-.curation-grid {
-  align-items: start;
-}
-
-/* .curation-evidence-card removed in Slice 4 Task 2 (Plan 07-04) — now uses shadcn Card */
-.curation-relationship-card,
-.curation-inline-confirm,
 .curation-dialog {
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 16px;
-  background: var(--card);
-}
-
-.curation-inline-confirm {
-  background: var(--accent);
-}
-
-.curation-dialog {
   background: var(--card);
 }
 

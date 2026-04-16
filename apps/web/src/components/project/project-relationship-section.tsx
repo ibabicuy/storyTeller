@@ -1,6 +1,12 @@
 "use client";
 
+import { useState } from "react";
+import { motion } from "motion/react";
+
 import type { CuratedEvidenceItemResponse, ExplorationRelationshipItem } from "../../lib/api/contracts";
+import { useMotionPreset } from "@/lib/motion/use-motion-preset";
+import { listContainerVariants, listItemVariants } from "@/lib/motion/variants";
+import { RelationshipRow } from "@/components/project/relationship-row";
 
 type ProjectRelationshipSectionProps = {
   relationships: ExplorationRelationshipItem[];
@@ -13,64 +19,43 @@ export function ProjectRelationshipSection({
   onEntityClick,
   onEvidenceClick,
 }: ProjectRelationshipSectionProps) {
+  const [selectedRel, setSelectedRel] = useState<string | null>(null);
+  const containerVariants = useMotionPreset(listContainerVariants);
+  const itemVariants = useMotionPreset(listItemVariants);
+
   return (
     <section>
-      <strong>Relationships</strong>
+      <h4 className="text-[18px] font-semibold leading-[1.3] mb-3">Relationships</h4>
 
       {relationships.length === 0 ? (
         <div>
-          <p className="muted">No connections have been extracted for this character.</p>
+          <p className="text-[15px] text-muted-foreground leading-[1.4]">
+            No connections have been extracted for this character.
+          </p>
         </div>
       ) : (
-        <div className="card-list" style={{ marginTop: 12 }}>
+        <motion.ul
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="flex flex-col gap-2"
+        >
           {relationships.map((rel) => (
-            <div
-              key={rel.relationshipId}
-              className="card-link card-link--button"
-              style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44 }}
-              aria-label={`View relationship with ${rel.targetCanonicalName}`}
-            >
-              {rel.targetRecordId ? (
-                <button
-                  type="button"
-                  onClick={() => onEntityClick(rel.targetRecordId, rel.targetRecordType)}
-                  style={{
-                    color: "var(--accent)",
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    font: "inherit",
-                    padding: 0,
-                    flex: "1 1 auto",
-                    textAlign: "left",
-                  }}
-                >
-                  {rel.targetCanonicalName}
-                </button>
-              ) : (
-                <span style={{ flex: "1 1 auto" }}>{rel.targetCanonicalName}</span>
-              )}
-
-              <span className="muted" style={{ fontSize: "0.95rem", flex: "0 0 auto" }}>
-                {rel.relationshipType}
-              </span>
-
-              <button
-                type="button"
-                className="pill"
-                onClick={() => onEvidenceClick(rel.relationshipId, [])}
-                aria-label={`View ${rel.evidenceCount} evidence items`}
-                style={{
-                  cursor: "pointer",
-                  flex: "0 0 auto",
-                  background: "rgba(255, 255, 255, 0.72)",
+            <motion.li variants={itemVariants} key={rel.relationshipId}>
+              <RelationshipRow
+                relationship={rel}
+                isSelected={selectedRel === rel.relationshipId}
+                onSelect={() => {
+                  setSelectedRel(rel.relationshipId);
+                  if (rel.targetRecordId) {
+                    onEntityClick(rel.targetRecordId, rel.targetRecordType);
+                  }
                 }}
-              >
-                {rel.evidenceCount} evidence
-              </button>
-            </div>
+                onOpenEvidence={() => onEvidenceClick(rel.relationshipId, [])}
+              />
+            </motion.li>
           ))}
-        </div>
+        </motion.ul>
       )}
     </section>
   );

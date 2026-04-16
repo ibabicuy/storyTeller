@@ -52,6 +52,7 @@ export function RelationshipRow({
       initial="rest"
       animate={isSelected ? "selected" : "rest"}
       whileTap="press"
+      data-relationship-row
       data-selected={isSelected ? "true" : "false"}
       onClick={() => onSelect(relationship.relationshipId)}
       className={cn(
