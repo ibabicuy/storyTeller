@@ -41,11 +41,39 @@ test.describe("@phase7-smoke cohesion", () => {
     }
   });
 
-  test("cross-surface journey stub", async ({ page }) => {
+  test("full cross-surface cohesion journey @phase7-smoke", async ({ page }) => {
+    const projectId = await resolveSeedProjectId();
+    // Home
     await page.goto("/");
-    test.fixme(
-      true,
-      "awaiting Slice 6 — full cohesion journey with visual snapshots (Plan 07-06)",
-    );
+    await expect(page).toHaveTitle(/./);
+    // Project overview
+    await page.goto(`/projects/${projectId}`);
+    await expect(page.getByRole("tab", { name: "Characters" })).toBeVisible({ timeout: 5000 });
+    // Atlas — click first character
+    const atlasCards = page.locator("[data-selected]");
+    await atlasCards.first().click();
+    await expect(page.locator("[data-detail-panel]")).toBeVisible();
+    // Evidence drawer
+    const evidenceBtn = atlasCards.first().locator("button", { hasText: /evidence/ }).first();
+    if (await evidenceBtn.isVisible()) {
+      await evidenceBtn.click();
+      await expect(page.locator("[data-drawer-content]")).toBeVisible();
+    }
+    // Relationships tab
+    await page.getByRole("tab", { name: "Relationships" }).click();
+    const relRows = page.locator("[data-relationship-row]");
+    await expect(relRows.first()).toBeVisible({ timeout: 5000 });
+    // Drawer swap on relationship click
+    const relEvidenceBtn = relRows.first().locator("button", { hasText: /evidence/ }).first();
+    if (await relEvidenceBtn.isVisible()) {
+      await relEvidenceBtn.click();
+    }
+    // Curation workspace
+    await page.goto(`/projects/${projectId}/curation`);
+    const curationRows = page.locator("[data-selected]");
+    if (await curationRows.first().isVisible({ timeout: 5000 }).catch(() => false)) {
+      await curationRows.first().click();
+      await expect(page.locator("[data-curation-detail]")).toBeVisible();
+    }
   });
 });

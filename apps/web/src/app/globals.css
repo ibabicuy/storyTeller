@@ -1,25 +1,9 @@
 /* =============================================================================
- * Phase 7 — UI Polish & Interactivity (Slice 1: Foundations)
+ * Phase 7 — UI Polish & Interactivity
  *
  * Palette B (Print Journal) is LOCKED active per CONTEXT.md D-10 (2026-04-15).
  * Palettes A and C are commented reference blocks only — no runtime gate, no
  * conditional swap. The /dev/palettes route is a comparison/reference tool.
- *
- * Legacy Phase 6 classes are preserved below the @theme block and removed
- * incrementally:
- *   - Slice 2 Task 2 (Plan 07-02) REMOVED all outer app-chrome class families
- *     (shell migrated to Tailwind utilities + shadcn Card + Separator + ShellNav)
- *   - Slice 2 Task 3 (Plan 07-02) removes: .panel, .button (+secondary), .field
- *     (incl. label/textarea/input), .meta-grid, .status
- *   - Slice 3 (Plan 07-03) removes: .card-link*, .pill, .exploration-chip-row
- *   - Slice 4 Task 1 (Plan 07-04) removed .exploration-atlas, .exploration-chip-row,
- *     .exploration-timeline
- *   - Slice 4 Task 2 (Plan 07-04) removed .curation-evidence-card (consumed by
- *     knowledge section and evidence drawer — both now use shadcn Card)
- *   - Slice 4 Task 3 (Plan 07-04) confirmed no .evidence-drawer* rules existed
- *     (drawer was using .panel .stack — now uses shadcn Card + Motion)
- *   - Slice 5 (Plan 07-05) removes: remaining .curation-* classes
- *   - Slice 6 (Plan 07-06) sweeps anything left including .exploration-grid
  * =============================================================================
  */
 
@@ -151,159 +135,35 @@
   }
   body {
     @apply bg-background text-foreground;
+    margin: 0;
+    min-height: 100vh;
+    font-family: Georgia, "Times New Roman", serif;
   }
   html {
     @apply font-sans;
   }
+  a {
+    color: inherit;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
 }
 
-/* === Legacy Phase 6 classes below — removed incrementally per Slice === */
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--foreground);
-  font-family: Georgia, "Times New Roman", serif;
-}
-
-a {
-  color: inherit;
-}
-
-button,
-input,
-textarea {
-  font: inherit;
-}
-
-/* Outer app-chrome class families REMOVED in Slice 2 Task 2 (Plan 07-02) —
- * shell migrated to Tailwind utilities + shadcn Card + Separator + ShellNav
- * in apps/web/src/app/layout.tsx.
+/*
+ * Phase 7 Legacy Class Sweep — complete.
+ * Removed by slice:
+ *   Slice 2: .shell*, .panel, .button, .field, .meta-grid, .status
+ *   Slice 4: .exploration-atlas, .exploration-chip-row, .exploration-timeline, .exploration-detail, .exploration-relationships, .knowledge-fact, .evidence-drawer*
+ *   Slice 5: .curation-workspace, .curation-record*, .curation-detail*, .curation-evidence-card, .curation-inline-confirm*, .curation-dialog*
+ *   Slice 6: .card-link*, .card-link--button, .card-link--selected, .pill, .exploration-grid, .exploration-filter-grid, .exploration-search-meta, .page, .hero, .grid, .grid--two, .grid--three, .button-row, .stack, .card-list, .muted, .error
  *
- * Project Overview primitives REMOVED in Slice 2 Task 3 (Plan 07-02) —
- * .panel, .button (+ --secondary), .field (+ label/textarea/input),
- * .meta-grid, .status migrated to shadcn Card/Button/Label/Textarea/Alert
- * in apps/web/src/components/project/project-overview.tsx. .hero/.grid/
- * .button-row retained only for surfaces not yet migrated.
+ * Remaining bespoke CSS (NO shadcn equivalent):
+ *   - Palette B :root { ... } token block (ACTIVE)
+ *   - Palette A + C commented reference blocks
+ *   - @theme inline mapping
+ *   - --font-sans Georgia override
+ *   - @layer base resets (box-sizing via Tailwind, body margin/min-height, a/button/input/textarea inheritance)
  */
-
-.page {
-  padding: 28px;
-}
-
-.hero {
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--card);
-  padding: 24px;
-  display: grid;
-  gap: 20px;
-}
-
-.hero h1 {
-  margin: 0;
-}
-
-.hero p,
-.muted {
-  color: var(--muted-foreground);
-}
-
-.grid {
-  display: grid;
-  gap: 20px;
-}
-
-.grid--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.grid--three {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
-}
-
-.button-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-}
-
-.stack {
-  display: grid;
-  gap: 16px;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  font-size: 0.95rem;
-}
-
-.error {
-  color: var(--destructive);
-  font-weight: 700;
-}
-
-.card-list {
-  display: grid;
-  gap: 14px;
-}
-
-.card-link {
-  display: block;
-  text-decoration: none;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 18px;
-  background: var(--card);
-}
-
-.card-link--button {
-  width: 100%;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-}
-
-.card-link--selected {
-  border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px var(--primary);
-}
-
-/* Slice 5 Task 2 removed .curation-shell, .curation-grid, .curation-relationship-card,
- * .curation-inline-confirm. Slice 5 Task 3 removed .curation-dialog.
- * All .curation-* rules now gone.
- */
-
-.exploration-grid,
-.exploration-filter-grid {
-  align-items: start;
-}
-
-/* .exploration-atlas, .exploration-timeline, .exploration-chip-row removed in Slice 4 Task 1 (Plan 07-04) */
-
-.exploration-search-meta {
-  color: var(--muted-foreground);
-  font-size: 0.95rem;
-}
-
-@media (max-width: 720px) {
-  .page {
-    padding: 18px;
-  }
-
-  .grid--two,
-  .grid--three {
-    grid-template-columns: 1fr;
-  }
-}

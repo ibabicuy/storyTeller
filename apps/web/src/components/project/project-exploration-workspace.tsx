@@ -62,12 +62,8 @@ type ProjectExplorationWorkspaceProps = {
  * / "Timeline" / "Relationships", each paired with a lucide icon
  * (Users / Clock / Network).
  *
- * NOTE: The tab bodies (atlas, timeline, relationships view) are preserved
- * verbatim here — Slice 4 migrates their internals against the stable
- * Tabs + RelationshipRow foundation shipped in this slice. Legacy panel/pill
- * styling classes (`.panel`, `.pill`, `.card-link`, `.exploration-*`) remain
- * in globals.css and the JSX; Slice 4/6 delete them alongside their last
- * consumers.
+ * NOTE: All legacy CSS classes (`.panel`, `.pill`, `.card-link`,
+ * `.exploration-*`) have been migrated to Tailwind utilities as of Slice 6.
  */
 export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWorkspaceProps) {
   const [view, setView] = useState<ExplorationView>("characters");
@@ -187,19 +183,19 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
   };
 
   return (
-    <section className="panel stack" aria-label="Project exploration workspace">
-      <div className="button-row">
+    <section className="grid gap-4 rounded-[var(--radius)] border border-border bg-card p-6" aria-label="Project exploration workspace">
+      <div className="flex flex-wrap items-center gap-3">
         <div>
-          <span className="pill">Exploration</span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-[0.95rem]">Exploration</span>
           <h2>Explore the story world</h2>
         </div>
       </div>
 
-      <p className="muted">
+      <p className="text-muted-foreground">
         Search by alias, navigate relationships, and inspect source evidence without leaving the project.
       </p>
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? <p className="font-bold text-destructive">{error}</p> : null}
 
       <ProjectExplorationFilters
         filters={filters}
@@ -209,13 +205,13 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
       />
 
       {searchResults?.results.length ? (
-        <section className="panel stack">
+        <section className="grid gap-4 rounded-[var(--radius)] border border-border bg-card p-6">
           <h3>Search results across the project</h3>
-          <div className="card-list">
+          <div className="grid gap-3.5">
             {searchResults.results.map((result) => (
-              <article key={result.recordId} className="card-link">
+              <article key={result.recordId} className="block rounded-[var(--radius)] border border-border bg-card p-4.5 no-underline">
                 <strong>{result.canonicalName}</strong>
-                <div className="muted">
+                <div className="text-muted-foreground">
                   {result.recordType} · matched on {result.matchedOn.join(", ")}
                 </div>
                 {result.summary ? <p>{result.summary}</p> : null}
@@ -250,13 +246,13 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
             exit="exit"
           >
             <TabsContent value="characters">
-              <div className="grid grid--two exploration-grid">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 <ProjectCharacterAtlas
                   items={characterList?.items ?? []}
                   selectedRecordId={selectedCharacterId}
                   onSelect={setSelectedCharacterId}
                 />
-                <div className="stack">
+                <div className="grid gap-4">
                   <ProjectCharacterDetail
                     detail={characterDetail}
                     navigationHistoryDepth={navigationHistory.length}
@@ -274,7 +270,7 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
             </TabsContent>
 
             <TabsContent value="timeline">
-              <div className="grid grid--two exploration-grid">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 <ProjectTimelineView
                   items={timeline?.items ?? []}
                   selectedRecordId={selectedTimelineId}
@@ -289,7 +285,7 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
             </TabsContent>
 
             <TabsContent value="relationships">
-              <div className="grid grid--two exploration-grid">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 <ProjectRelationshipsView
                   items={relationshipList?.items ?? []}
                   selectedRelationshipId={selectedRelationshipId}
