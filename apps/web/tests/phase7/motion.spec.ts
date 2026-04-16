@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test } from "@playwright/test";
 
 test.describe("@phase7-smoke motion timing", () => {
   test("tab switch completes inside 200-280ms window", async ({ page }) => {
