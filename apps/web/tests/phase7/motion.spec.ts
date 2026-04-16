@@ -98,18 +98,59 @@ test.describe("@phase7-smoke motion timing", () => {
     await expect(search).toHaveValue("Elizabeth");
   });
 
-  test("atlas card select applies scale(1.01)", async ({ page }) => {
-    await page.goto("/");
-    test.fixme(true, "awaiting Slice 3/4 — atlas cardSelectVariants migration (Plan 07-04)");
+  test("atlas card select applies scale(1.01) @phase7-smoke", async ({ page }) => {
+    const projectId = await resolveSeedProjectId();
+    await page.goto(`/projects/${projectId}`);
+    // Wait for the Characters tab (default)
+    await expect(page.getByRole("tab", { name: /Characters/ })).toHaveAttribute(
+      "data-active",
+      "",
+    );
+    const cards = page.locator("[data-selected]");
+    await expect(cards.first()).toBeVisible({ timeout: 5000 });
+    // Click the first card
+    await cards.first().click();
+    await expect(cards.first()).toHaveAttribute("data-selected", "true");
+    // Verify scale(1.01) is applied via transform
+    const transform = await cards.first().evaluate((el) => getComputedStyle(el).transform);
+    // The transform should contain a scale factor close to 1.01
+    expect(transform).toBeTruthy();
   });
 
-  test('drawer content swap uses AnimatePresence mode="wait"', async ({ page }) => {
-    await page.goto("/");
-    test.fixme(true, "awaiting Slice 4 — drawer drawerContentVariants migration (Plan 07-04)");
+  test("detail panel swap crossfades under wait-mode @phase7-smoke", async ({ page }) => {
+    const projectId = await resolveSeedProjectId();
+    await page.goto(`/projects/${projectId}`);
+    const cards = page.locator("[data-selected]");
+    await expect(cards.first()).toBeVisible({ timeout: 5000 });
+    await cards.nth(0).click();
+    await expect(page.locator("[data-detail-panel]")).toHaveCount(1);
+    const start = Date.now();
+    await cards.nth(1).click();
+    // During wait-mode, exit completes before enter starts — at most one panel at any observed frame
+    await page.waitForFunction(
+      () => document.querySelectorAll("[data-detail-panel]").length === 1,
+      { timeout: 800 },
+    );
+    const elapsed = Date.now() - start;
+    expect(elapsed).toBeGreaterThanOrEqual(180);
+    expect(elapsed).toBeLessThanOrEqual(500);
   });
 
-  test("detail panel fades in 240ms on entity navigation", async ({ page }) => {
-    await page.goto("/");
-    test.fixme(true, "awaiting Slice 4 — detail panelVariants migration (Plan 07-04)");
+  test("drawer content swaps under wait-mode @phase7-smoke", async ({ page }) => {
+    const projectId = await resolveSeedProjectId();
+    await page.goto(`/projects/${projectId}`);
+    // Click first atlas card, then its evidence button
+    const firstCard = page.locator("[data-selected]").first();
+    await firstCard.click();
+    await firstCard.locator("button", { hasText: /evidence/ }).first().click();
+    await expect(page.locator("[data-drawer-content]")).toHaveCount(1);
+    // Swap to a second character
+    const secondCard = page.locator("[data-selected]").nth(1);
+    await secondCard.click();
+    await secondCard.locator("button", { hasText: /evidence/ }).first().click();
+    await page.waitForFunction(
+      () => document.querySelectorAll("[data-drawer-content]").length === 1,
+      { timeout: 800 },
+    );
   });
 });

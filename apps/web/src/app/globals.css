@@ -12,6 +12,8 @@
  *   - Slice 2 Task 3 (Plan 07-02) removes: .panel, .button (+secondary), .field
  *     (incl. label/textarea/input), .meta-grid, .status
  *   - Slice 3 (Plan 07-03) removes: .card-link*, .pill, .exploration-chip-row
+ *   - Slice 4 Task 1 (Plan 07-04) removed .exploration-atlas, .exploration-chip-row,
+ *     .exploration-timeline
  *   - Slice 4 (Plan 07-04) removes: .curation-evidence-card
  *   - Slice 5 (Plan 07-05) removes: remaining .curation-* classes
  *   - Slice 6 (Plan 07-06) sweeps anything left including .exploration-grid
@@ -311,18 +313,7 @@ textarea {
   align-items: start;
 }
 
-.exploration-atlas,
-.exploration-timeline {
-  max-height: 520px;
-  overflow: auto;
-}
-
-.exploration-chip-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
+/* .exploration-atlas, .exploration-timeline, .exploration-chip-row removed in Slice 4 Task 1 (Plan 07-04) */
 
 .exploration-search-meta {
   color: var(--muted-foreground);
