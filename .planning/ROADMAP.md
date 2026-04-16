@@ -127,7 +127,14 @@ Plans:
   1. Character atlas, timeline, relationships tab, curation workspace, and evidence drawer share a consistent, intentional visual language (typography, color, spacing, elevation).
   2. Interactive transitions — panel opens, card selections, drawer animations, tab switches — use smooth micro-animations that reinforce spatial context.
   3. The product feels cohesive and production-grade across all views, with no jarring style inconsistencies between phases.
-**Plans**: TBD
+**Plans**: 6 plans
+Plans:
+- [ ] 07-01-PLAN.md — Foundations: install Tailwind v4 + shadcn + Motion + Palette B active, ship /dev/palettes preview, add motion tokens/variants, create Wave 0 smoke + seed resolver.
+- [ ] 07-02-PLAN.md — Migrate app shell + ProjectOverview + light-pass home/create-form/source-input-panel to shadcn primitives + Palette B tokens; delete `.shell*`, `.panel`, `.button`, `.field`, `.meta-grid`, `.status` from globals.css.
+- [ ] 07-03-PLAN.md — Exploration workspace: install Tabs/ScrollArea/Select, extract shared RelationshipRow, migrate tab shell to controlled shadcn Tabs + AnimatePresence crossfade, upgrade motion + reduced-motion smoke.
+- [ ] 07-04-PLAN.md — Exploration bodies: migrate Atlas + Timeline + Relationships view + Character Detail + Knowledge Section + Evidence Drawer (Card + Motion, NOT Sheet) + filters + spoiler boundary + back button; add detail/drawer/cohesion smoke.
+- [ ] 07-05-PLAN.md — Curation workspace: install Dialog/AlertDialog/Tooltip/Skeleton, migrate record list + detail editor + relationship section + Merge Dialog (shadcn Dialog, destructive Confirm); delete all `.curation-*` rules.
+- [ ] 07-06-PLAN.md — Consistency sweep: final globals.css legacy deletion, visual-snapshot eye-test for 10 surfaces + axe-core a11y audit, full cohesion journey test, supersede 06-UI-SPEC.md, finalize 07-VALIDATION.md (nyquist_compliant: true).
 **UI hint**: yes
 
 ### Phase 8: Graph Visualization
@@ -175,7 +182,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
 | 5. Exploration UI | 4/4 | Executed | - |
 | 6. Relationship & Knowledge Views | 2/2 | Complete | 2026-04-15 |
-| 7. UI Polish & Interactivity | 0/TBD | Not started | - |
+| 7. UI Polish & Interactivity | 0/6 | Not started | - |
 | 8. Graph Visualization | 0/TBD | Not started | - |
 | 9. Story Indexing with LlamaIndex | 0/TBD | Not started | - |
 | 10. Prompt Engineering & Experimentation | 0/TBD | Not started | - |
