@@ -16,6 +16,8 @@
  *     .exploration-timeline
  *   - Slice 4 Task 2 (Plan 07-04) removed .curation-evidence-card (consumed by
  *     knowledge section and evidence drawer — both now use shadcn Card)
+ *   - Slice 4 Task 3 (Plan 07-04) confirmed no .evidence-drawer* rules existed
+ *     (drawer was using .panel .stack — now uses shadcn Card + Motion)
  *   - Slice 5 (Plan 07-05) removes: remaining .curation-* classes
  *   - Slice 6 (Plan 07-06) sweeps anything left including .exploration-grid
  * =============================================================================
