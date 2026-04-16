@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from "react";
 
+import { Clock, Network, Users } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMotionPreset } from "@/lib/motion/use-motion-preset";
+import { tabContentVariants } from "@/lib/motion/variants";
+
 import type {
   CuratedEvidenceItemResponse,
   ExplorationCharacterDetailResponse,
@@ -25,12 +32,45 @@ import { ProjectExplorationFilters } from "./project-exploration-filters";
 import { ProjectRelationshipsView } from "./project-relationships-view";
 import { ProjectTimelineView } from "./project-timeline-view";
 
+type ExplorationView = "characters" | "timeline" | "relationships";
+
 type ProjectExplorationWorkspaceProps = {
   projectId: string;
 };
 
+/**
+ * Exploration workspace — Slice 3 migration.
+ *
+ * Tab shell: shadcn `Tabs` in CONTROLLED mode (`value={view}` + `onValueChange`)
+ * with `AnimatePresence mode="wait" initial={false}` crossfade keyed on the
+ * active tab. Motion variants are `tabContentVariants` from the Slice 1
+ * motion primitives, funneled through `useMotionPreset` so the
+ * `prefers-reduced-motion` user preference collapses transform animations
+ * to opacity-only (≤120ms). See 07-UI-SPEC Interaction Contracts, section
+ * "Tabs — controlled mode", and 07-RESEARCH §7 Risk 7 for the controlled-mode
+ * requirement.
+ *
+ * Phase 6 Interaction Contracts preserved:
+ *   - filter/search/spoiler state lives OUTSIDE the Tabs wrapper (at workspace
+ *     level), so switching tabs does NOT unmount the filter row.
+ *   - per-tab navigation history STILL resets on tab switch (via setView +
+ *     setNavigationHistory([]) wrapper in onValueChange).
+ *   - keyboard arrow-key navigation between triggers is handled natively by
+ *     base-ui Tabs.
+ *
+ * Tab labels are the exact UI-SPEC copywriting-contract strings: "Characters"
+ * / "Timeline" / "Relationships", each paired with a lucide icon
+ * (Users / Clock / Network).
+ *
+ * NOTE: The tab bodies (atlas, timeline, relationships view) are preserved
+ * verbatim here — Slice 4 migrates their internals against the stable
+ * Tabs + RelationshipRow foundation shipped in this slice. Legacy panel/pill
+ * styling classes (`.panel`, `.pill`, `.card-link`, `.exploration-*`) remain
+ * in globals.css and the JSX; Slice 4/6 delete them alongside their last
+ * consumers.
+ */
 export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWorkspaceProps) {
-  const [view, setView] = useState<"characters" | "timeline" | "relationships">("characters");
+  const [view, setView] = useState<ExplorationView>("characters");
   const [filters, setFilters] = useState<ExplorationQueryParams>({});
   const [characterList, setCharacterList] = useState<ExplorationCharacterListResponse | null>(null);
   const [timeline, setTimeline] = useState<ExplorationTimelineResponse | null>(null);
@@ -45,6 +85,8 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
   const [drawerEvidence, setDrawerEvidence] = useState<CuratedEvidenceItemResponse[]>([]);
   const [drawerTitle, setDrawerTitle] = useState<string>("Character evidence");
   const [drawerEmptyMessage, setDrawerEmptyMessage] = useState<string>("No character evidence is available for the current selection.");
+
+  const tabVariants = useMotionPreset(tabContentVariants);
 
   useEffect(() => {
     let active = true;
@@ -137,35 +179,19 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
   const activeMetadata = characterList?.filters ?? timeline?.filters ?? null;
   const selectedTimelineItem = timeline?.items.find((item) => item.recordId === selectedTimelineId) ?? null;
 
+  const handleViewChange = (nextValue: string) => {
+    const nextView = nextValue as ExplorationView;
+    setView(nextView);
+    // Phase 6 Interaction Contract: per-tab nav history resets on tab switch.
+    setNavigationHistory([]);
+  };
+
   return (
     <section className="panel stack" aria-label="Project exploration workspace">
       <div className="button-row">
         <div>
           <span className="pill">Exploration</span>
           <h2>Explore the story world</h2>
-        </div>
-        <div className="button-row">
-          <button
-            className={`button ${view === "characters" ? "" : "button--secondary"}`}
-            type="button"
-            onClick={() => { setView("characters"); setNavigationHistory([]); }}
-          >
-            Characters
-          </button>
-          <button
-            className={`button ${view === "timeline" ? "" : "button--secondary"}`}
-            type="button"
-            onClick={() => { setView("timeline"); setNavigationHistory([]); }}
-          >
-            Timeline
-          </button>
-          <button
-            className={`button ${view === "relationships" ? "" : "button--secondary"}`}
-            type="button"
-            onClick={() => { setView("relationships"); setNavigationHistory([]); }}
-          >
-            Relationships
-          </button>
         </div>
       </div>
 
@@ -199,63 +225,94 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
         </section>
       ) : null}
 
-      {view === "characters" ? (
-        <div className="grid grid--two exploration-grid">
-          <ProjectCharacterAtlas
-            items={characterList?.items ?? []}
-            selectedRecordId={selectedCharacterId}
-            onSelect={setSelectedCharacterId}
-          />
-          <div className="stack">
-            <ProjectCharacterDetail
-              detail={characterDetail}
-              navigationHistoryDepth={navigationHistory.length}
-              onBack={navigateBack}
-              onEntityClick={navigateToEntity}
-              onRelationshipEvidenceClick={handleRelationshipEvidenceClick}
-            />
-            <ProjectEvidenceDrawer
-              title={drawerTitle}
-              evidence={drawerEvidence}
-              emptyMessage={drawerEmptyMessage}
-            />
-          </div>
-        </div>
-      ) : view === "timeline" ? (
-        <div className="grid grid--two exploration-grid">
-          <ProjectTimelineView
-            items={timeline?.items ?? []}
-            selectedRecordId={selectedTimelineId}
-            onSelect={setSelectedTimelineId}
-          />
-          <ProjectEvidenceDrawer
-            title="Timeline evidence"
-            evidence={selectedTimelineItem?.evidence ?? []}
-            emptyMessage="Choose an event to inspect its supporting evidence."
-          />
-        </div>
-      ) : view === "relationships" ? (
-        <div className="grid grid--two exploration-grid">
-          <ProjectRelationshipsView
-            items={relationshipList?.items ?? []}
-            selectedRelationshipId={selectedRelationshipId}
-            onSelect={(relId) => {
-              setSelectedRelationshipId(relId);
-              const rel = relationshipList?.items.find((r) => r.relationshipId === relId);
-              if (rel) {
-                setDrawerTitle("Relationship evidence");
-                setDrawerEmptyMessage("No supporting evidence is available for this relationship.");
-              }
-            }}
-            onEntityClick={navigateToEntity}
-          />
-          <ProjectEvidenceDrawer
-            title={drawerTitle}
-            evidence={drawerEvidence}
-            emptyMessage={drawerEmptyMessage}
-          />
-        </div>
-      ) : null}
+      <Tabs value={view} onValueChange={handleViewChange}>
+        <TabsList className="grid grid-cols-3 w-full">
+          <TabsTrigger value="characters">
+            <Users className="mr-2 h-4 w-4" />
+            Characters
+          </TabsTrigger>
+          <TabsTrigger value="timeline">
+            <Clock className="mr-2 h-4 w-4" />
+            Timeline
+          </TabsTrigger>
+          <TabsTrigger value="relationships">
+            <Network className="mr-2 h-4 w-4" />
+            Relationships
+          </TabsTrigger>
+        </TabsList>
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={view}
+            variants={tabVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <TabsContent value="characters">
+              <div className="grid grid--two exploration-grid">
+                <ProjectCharacterAtlas
+                  items={characterList?.items ?? []}
+                  selectedRecordId={selectedCharacterId}
+                  onSelect={setSelectedCharacterId}
+                />
+                <div className="stack">
+                  <ProjectCharacterDetail
+                    detail={characterDetail}
+                    navigationHistoryDepth={navigationHistory.length}
+                    onBack={navigateBack}
+                    onEntityClick={navigateToEntity}
+                    onRelationshipEvidenceClick={handleRelationshipEvidenceClick}
+                  />
+                  <ProjectEvidenceDrawer
+                    title={drawerTitle}
+                    evidence={drawerEvidence}
+                    emptyMessage={drawerEmptyMessage}
+                  />
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="timeline">
+              <div className="grid grid--two exploration-grid">
+                <ProjectTimelineView
+                  items={timeline?.items ?? []}
+                  selectedRecordId={selectedTimelineId}
+                  onSelect={setSelectedTimelineId}
+                />
+                <ProjectEvidenceDrawer
+                  title="Timeline evidence"
+                  evidence={selectedTimelineItem?.evidence ?? []}
+                  emptyMessage="Choose an event to inspect its supporting evidence."
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="relationships">
+              <div className="grid grid--two exploration-grid">
+                <ProjectRelationshipsView
+                  items={relationshipList?.items ?? []}
+                  selectedRelationshipId={selectedRelationshipId}
+                  onSelect={(relId) => {
+                    setSelectedRelationshipId(relId);
+                    const rel = relationshipList?.items.find((r) => r.relationshipId === relId);
+                    if (rel) {
+                      setDrawerTitle("Relationship evidence");
+                      setDrawerEmptyMessage("No supporting evidence is available for this relationship.");
+                    }
+                  }}
+                  onEntityClick={navigateToEntity}
+                />
+                <ProjectEvidenceDrawer
+                  title={drawerTitle}
+                  evidence={drawerEvidence}
+                  emptyMessage={drawerEmptyMessage}
+                />
+              </div>
+            </TabsContent>
+          </motion.div>
+        </AnimatePresence>
+      </Tabs>
     </section>
   );
 }
