@@ -129,8 +129,8 @@ Plans:
   3. The product feels cohesive and production-grade across all views, with no jarring style inconsistencies between phases.
 **Plans**: 6 plans
 Plans:
-- [ ] 07-01-PLAN.md — Foundations: install Tailwind v4 + shadcn + Motion + Palette B active, ship /dev/palettes preview, add motion tokens/variants, create Wave 0 smoke + seed resolver.
-- [ ] 07-02-PLAN.md — Migrate app shell + ProjectOverview + light-pass home/create-form/source-input-panel to shadcn primitives + Palette B tokens; delete `.shell*`, `.panel`, `.button`, `.field`, `.meta-grid`, `.status` from globals.css.
+- [x] 07-01-PLAN.md — Foundations: install Tailwind v4 + shadcn + Motion + Palette B active, ship /dev/palettes preview, add motion tokens/variants, create Wave 0 smoke + seed resolver.
+- [x] 07-02-PLAN.md — Migrate app shell + ProjectOverview + light-pass home/create-form/source-input-panel to shadcn primitives + Palette B tokens; delete `.shell*`, `.panel`, `.button`, `.field`, `.meta-grid`, `.status` from globals.css.
 - [ ] 07-03-PLAN.md — Exploration workspace: install Tabs/ScrollArea/Select, extract shared RelationshipRow, migrate tab shell to controlled shadcn Tabs + AnimatePresence crossfade, upgrade motion + reduced-motion smoke.
 - [ ] 07-04-PLAN.md — Exploration bodies: migrate Atlas + Timeline + Relationships view + Character Detail + Knowledge Section + Evidence Drawer (Card + Motion, NOT Sheet) + filters + spoiler boundary + back button; add detail/drawer/cohesion smoke.
 - [ ] 07-05-PLAN.md — Curation workspace: install Dialog/AlertDialog/Tooltip/Skeleton, migrate record list + detail editor + relationship section + Merge Dialog (shadcn Dialog, destructive Confirm); delete all `.curation-*` rules.

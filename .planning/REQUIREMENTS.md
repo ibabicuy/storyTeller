@@ -58,9 +58,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Visual & Interaction Quality
 
-- [ ] **UI-01**: All exploration and curation surfaces share a consistent visual language — typography, color, spacing, and elevation are intentional and cohesive.
-- [ ] **UI-02**: Interactive transitions (panel opens, card selections, drawer animations, tab switches) use smooth micro-animations that reinforce spatial context.
-- [ ] **UI-03**: The product feels production-grade across all views with no jarring style inconsistencies between phases.
+- [x] **UI-01**: All exploration and curation surfaces share a consistent visual language — typography, color, spacing, and elevation are intentional and cohesive.
+- [x] **UI-02**: Interactive transitions (panel opens, card selections, drawer animations, tab switches) use smooth micro-animations that reinforce spatial context.
+- [x] **UI-03**: The product feels production-grade across all views with no jarring style inconsistencies between phases.
 
 ### Graph Visualization
 

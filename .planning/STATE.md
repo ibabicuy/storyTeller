@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase 07 plans verified; ready for /gsd-execute-phase 07
-stopped_at: Phase 07 plans approved (6 plans, 20 tasks, 6 waves)
-last_updated: "2026-04-16T00:00:00.000Z"
-last_activity: 2026-04-16 -- Phase 07 plans verified (6 plans across 6 slices; Palette B locked; UI-01/02/03 covered)
+status: executing
+stopped_at: Completed 07-02-PLAN.md (shell + overview migrated)
+last_updated: "2026-04-16T12:29:42.967Z"
+last_activity: 2026-04-16
 progress:
   total_phases: 10
   completed_phases: 6
-  total_plans: 21
-  completed_plans: 21
-  percent: 100
+  total_plans: 27
+  completed_plans: 23
+  percent: 85
 ---
 
 # Project State
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-11)
 
 **Core value:** Make complex fictional narratives explorable and understandable by turning raw story text into a living story graph that users can inspect and refine.
-**Current focus:** Phase 07 — UI Polish & Interactivity (plans verified; ready to execute)
+**Current focus:** Phase 07 — ui-polish-interactivity
 
 ## Current Position
 
-Phase: 07 (UI Polish & Interactivity) — PLANS VERIFIED
-Plan: 0 of 6 executed
-Status: Phase 07 plans verified; ready for /gsd-execute-phase 07
-Last activity: 2026-04-16 -- Phase 07 plans verified (6 plans across 6 slices; Palette B locked; UI-01/02/03 covered)
+Phase: 07 (ui-polish-interactivity) — EXECUTING
+Plan: 3 of 6
+Status: Ready to execute
+Last activity: 2026-04-16
 
 Progress: [█████████░] 91%
 
@@ -56,6 +56,8 @@ Progress: [█████████░] 91%
 - Last 5 plans: 05-04, 06-01, 06-02, Phase 05 execution complete, Phase 06 execution complete
 - Trend: Positive
 
+| Phase 07 P02 | 130 | 4 tasks | 13 files |
+
 ## Accumulated Context
 
 ### Decisions
@@ -78,6 +80,9 @@ Recent decisions affecting current work:
 - [Phase 05]: Exploration stays inside the existing project workspace, with shared search/filter state across character and timeline views.
 - [Phase 05]: Character browsing should use a visual atlas and evidence-backed read-first detail surface instead of reusing curation as the explorer.
 - [Phase 05]: Spoiler boundaries should narrow visible exploration content before reveal rather than acting as cosmetic labels.
+- [Phase 07]: Plan 07-02: Extended shadcn Button with asChild shim that maps to base-ui render prop for Link composition, preserving the shadcn-idiomatic pattern while using @base-ui/react/button under the hood.
+- [Phase 07]: Plan 07-02: layout.tsx stays a Server Component; pathname-aware nav lives in shell-nav.tsx ('use client') to isolate usePathname() without forcing the whole shell into the client bundle.
+- [Phase 07]: Plan 07-02: Staged legacy-class deletion via globals.css top-comment manifest; .pill/.hero/.grid/.button-row retained for surfaces migrating in Slices 3-6 and deleted only when their last consumer migrates.
 
 ### Pending Todos
 
@@ -90,6 +95,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-15T14:11:52.178Z
-Stopped at: Phase 07 UI-SPEC approved
-Resume file: .planning/phases/07-ui-polish-interactivity/07-UI-SPEC.md
+Last session: 2026-04-16T12:29:42.965Z
+Stopped at: Completed 07-02-PLAN.md (shell + overview migrated)
+Resume file: None
