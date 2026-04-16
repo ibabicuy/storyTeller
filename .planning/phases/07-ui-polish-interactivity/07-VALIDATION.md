@@ -45,7 +45,7 @@ finalized: 2026-04-16
 | 07-01-01 | 01 | 1 | UI-01 | — | shadcn init writes trusted primitives only; lockfile committed | e2e/build | `cd apps/web && npm run build` | ⬜ pending |
 | 07-01-02 | 01 | 1 | UI-02 | S-03 | reduced-motion hook strips transforms ≤120ms | build | `cd apps/web && npx tsc --noEmit` | ⬜ pending |
 | 07-01-03 | 01 | 1 | UI-01 | — | Palette B token audit passes; Georgia fontFamily on body | e2e | `npx playwright test tests/phase7/tokens.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-01-04 | 01 | 1 | UI-01, UI-03 | — | /dev/palettes preview renders all three palettes with real shadcn primitives | e2e | `npx playwright test tests/phase7/palette-preview.spec.ts --grep @phase7-smoke` | ⬜ pending |
+| 07-01-04 | 01 | 1 | UI-01, UI-03 | — | /dev/palettes preview renders all three palettes with real shadcn primitives | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep "dev/palettes"` | ⬜ pending |
 | 07-01-05 | 01 | 1 | UI-01 | S-04 | seed resolver + @phase7-smoke tagged smoke entry | e2e | `npx playwright test --grep @phase7-smoke` | ⬜ pending |
 | 07-02-01 | 02 | 2 | UI-01 | S-02 | five new shadcn primitives type-clean | build | `cd apps/web && npx tsc --noEmit` | ⬜ pending |
 | 07-02-02 | 02 | 2 | UI-01 | S-04 | ShellNav with data-active + Button asChild; Card + Separator frame | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep "home route"` | ⬜ pending |

@@ -32,7 +32,7 @@ Elevate the visual quality, animation, and interactive feel of all existing expl
 
 ### Palette
 - **D-09:** Full **palette rethink** — the current warm-paper palette is replaced. Georgia serif stays; colors are freshly chosen.
-- **D-10:** Claude proposes **2–3 candidate palettes** during Phase 7 research (`gsd-phase-researcher` + optional `gsd-ui-researcher`), each as a concrete token set (page bg, panel bg, ink, muted, accent, accent-soft, line, shadow, success, error) with a preview mock for each. User picks during planning.
+- **D-10:** Claude proposes **2–3 candidate palettes** during Phase 7 research (`gsd-phase-researcher` + optional `gsd-ui-researcher`), each as a concrete token set (page bg, panel bg, ink, muted, accent, accent-soft, line, shadow, success, error) with a preview mock for each. User picks during planning. **LOCKED 2026-04-15: Palette B — Print Journal** (page `#FAFAF7`, primary `#A02538` crimson, near-black ink `#13110F`, radius `0.5rem`). Full token table in `07-RESEARCH.md §3 Palette B` and `07-UI-SPEC.md Palette B`. Plans MUST treat B as the single active palette — no runtime gate, no conditional-swap branches; Palettes A and C remain in `globals.css` as commented reference blocks only.
 - **D-11:** **Light mode only** this phase. Dark-mode parity is explicitly deferred (see Deferred Ideas). Tokens should be structured so dark mode can be layered on later without rework.
 
 ### Icon System
