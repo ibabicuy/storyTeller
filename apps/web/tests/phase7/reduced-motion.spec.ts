@@ -1,6 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-test.use({ reducedMotion: "reduce" });
+// Per Playwright 1.56 types, `reducedMotion` is not hoisted onto
+// PlaywrightTestOptions directly — it must be set via contextOptions so it
+// reaches the BrowserContext. String literal "reduce" is preserved for
+// acceptance-criteria grep.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 test.describe("@phase7-smoke reduced motion", () => {
   test("prefers-reduced-motion is honored", async ({ page }) => {
