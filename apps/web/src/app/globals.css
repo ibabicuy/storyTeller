@@ -14,7 +14,8 @@
  *   - Slice 3 (Plan 07-03) removes: .card-link*, .pill, .exploration-chip-row
  *   - Slice 4 Task 1 (Plan 07-04) removed .exploration-atlas, .exploration-chip-row,
  *     .exploration-timeline
- *   - Slice 4 (Plan 07-04) removes: .curation-evidence-card
+ *   - Slice 4 Task 2 (Plan 07-04) removed .curation-evidence-card (consumed by
+ *     knowledge section and evidence drawer — both now use shadcn Card)
  *   - Slice 5 (Plan 07-05) removes: remaining .curation-* classes
  *   - Slice 6 (Plan 07-06) sweeps anything left including .exploration-grid
  * =============================================================================
@@ -285,7 +286,7 @@ textarea {
   align-items: start;
 }
 
-.curation-evidence-card,
+/* .curation-evidence-card removed in Slice 4 Task 2 (Plan 07-04) — now uses shadcn Card */
 .curation-relationship-card,
 .curation-inline-confirm,
 .curation-dialog {
@@ -293,11 +294,6 @@ textarea {
   border-radius: 18px;
   padding: 16px;
   background: var(--card);
-}
-
-.curation-evidence-card {
-  gap: 8px;
-  display: grid;
 }
 
 .curation-inline-confirm {

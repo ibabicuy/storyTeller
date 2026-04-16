@@ -1,5 +1,12 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { useMotionPreset } from "@/lib/motion/use-motion-preset";
+import { panelVariants } from "@/lib/motion/variants";
+
 import type { CuratedEvidenceItemResponse, ExplorationCharacterDetailResponse } from "../../lib/api/contracts";
 import { ProjectDetailBackButton } from "./project-detail-back-button";
 import { ProjectKnowledgeSection } from "./project-knowledge-section";
@@ -14,61 +21,80 @@ type ProjectCharacterDetailProps = {
 };
 
 export function ProjectCharacterDetail({ detail, navigationHistoryDepth, onBack, onEntityClick, onRelationshipEvidenceClick }: ProjectCharacterDetailProps) {
+  const variants = useMotionPreset(panelVariants);
+
   if (!detail) {
     return (
-      <section className="panel stack">
-        <h3>Character detail</h3>
-        <p className="muted">Choose a character to inspect aliases, relationships, and evidence.</p>
-      </section>
+      <Card className="p-6 lg:p-8 shadow-[var(--shadow-ambient)] rounded-[var(--radius)]">
+        <h3 className="text-[18px] font-semibold leading-[1.3]">Character detail</h3>
+        <p className="text-[16px] leading-[1.5] text-muted-foreground mt-2">
+          Choose a character to inspect aliases, relationships, and evidence.
+        </p>
+      </Card>
     );
   }
 
   return (
-    <section className="panel stack" aria-label="Character detail">
-      {navigationHistoryDepth > 0 ? (
-        <ProjectDetailBackButton onClick={onBack} />
-      ) : null}
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={detail.recordId}
+        data-detail-panel
+        variants={variants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+      >
+        <Card className="p-6 lg:p-8 shadow-[var(--shadow-ambient)] rounded-[var(--radius)]">
+          {navigationHistoryDepth > 0 ? (
+            <ProjectDetailBackButton onClick={onBack} />
+          ) : null}
 
-      <div className="button-row">
-        <div>
-          <span className="pill">Read-first detail</span>
-          <h3>{detail.canonicalName}</h3>
-        </div>
-        <span className="pill">{detail.evidenceCount} evidence</span>
-      </div>
+          <div className="flex items-center justify-between gap-3 mt-2">
+            <div>
+              <Badge variant="outline">Read-first detail</Badge>
+              <h3 className="text-[20px] font-bold leading-[1.2] mt-1">{detail.canonicalName}</h3>
+            </div>
+            <Badge variant="secondary">{detail.evidenceCount} evidence</Badge>
+          </div>
 
-      {detail.summary ? <p>{detail.summary}</p> : null}
+          {detail.summary ? (
+            <p className="text-[16px] leading-[1.5] mt-3">{detail.summary}</p>
+          ) : null}
 
-      {detail.aliases.length > 0 ? (
-        <div>
-          <strong>Aliases</strong>
-          <p>{detail.aliases.join(", ")}</p>
-        </div>
-      ) : null}
+          {detail.aliases.length > 0 ? (
+            <div className="mt-4">
+              <strong className="text-[18px] font-semibold leading-[1.3]">Aliases</strong>
+              <p className="text-[16px] leading-[1.5] mt-1">{detail.aliases.join(", ")}</p>
+            </div>
+          ) : null}
 
-      <ProjectRelationshipSection
-        relationships={detail.relationships}
-        onEntityClick={onEntityClick}
-        onEvidenceClick={(relationshipId) => {
-          onRelationshipEvidenceClick(relationshipId, detail.evidence);
-        }}
-      />
+          <div className="mt-4">
+            <ProjectRelationshipSection
+              relationships={detail.relationships}
+              onEntityClick={onEntityClick}
+              onEvidenceClick={(relationshipId) => {
+                onRelationshipEvidenceClick(relationshipId, detail.evidence);
+              }}
+            />
+          </div>
 
-      <ProjectKnowledgeSection knowledgeFacts={detail.knowledgeFacts} />
+          <div className="mt-4">
+            <ProjectKnowledgeSection knowledgeFacts={detail.knowledgeFacts} />
+          </div>
 
-      {detail.sectionLabels.length > 0 ? (
-        <div className="exploration-chip-row">
-          {detail.sectionLabels.map((label) => (
-            <span key={label} className="pill">
-              {label}
-            </span>
-          ))}
-        </div>
-      ) : null}
+          {detail.sectionLabels.length > 0 ? (
+            <div className="flex gap-2 flex-wrap mt-4">
+              {detail.sectionLabels.map((label) => (
+                <Badge key={label} variant="secondary">{label}</Badge>
+              ))}
+            </div>
+          ) : null}
 
-      <p className="muted">
-        Need to correct this record? Use the curation workspace below the exploration surface.
-      </p>
-    </section>
+          <p className="text-[15px] text-muted-foreground leading-[1.4] mt-4">
+            Need to correct this record? Use the curation workspace below the exploration surface.
+          </p>
+        </Card>
+      </motion.div>
+    </AnimatePresence>
   );
 }

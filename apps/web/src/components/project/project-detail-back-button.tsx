@@ -1,25 +1,21 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+
 type ProjectDetailBackButtonProps = {
   onClick: () => void;
 };
 
 export function ProjectDetailBackButton({ onClick }: ProjectDetailBackButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       onClick={onClick}
       aria-label="Go back to previous entity"
-      style={{
-        color: "var(--accent)",
-        background: "transparent",
-        border: "none",
-        cursor: "pointer",
-        fontSize: "0.95rem",
-        padding: "4px 0",
-      }}
     >
-      {"\u2190 Back"}
-    </button>
+      <ArrowLeft className="mr-2 h-4 w-4" />Back</Button>
   );
 }
