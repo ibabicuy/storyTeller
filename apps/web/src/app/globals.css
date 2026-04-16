@@ -281,15 +281,9 @@ textarea {
 }
 
 /* Slice 5 Task 2 removed .curation-shell, .curation-grid, .curation-relationship-card,
- * .curation-inline-confirm. .curation-dialog retained for Task 3.
+ * .curation-inline-confirm. Slice 5 Task 3 removed .curation-dialog.
+ * All .curation-* rules now gone.
  */
-
-.curation-dialog {
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 16px;
-  background: var(--card);
-}
 
 .exploration-grid,
 .exploration-filter-grid {
