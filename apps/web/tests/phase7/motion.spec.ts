@@ -154,3 +154,21 @@ test.describe("@phase7-smoke motion timing", () => {
     );
   });
 });
+
+test.describe("merge dialog reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("merge dialog opens without transform under reduced motion @phase7-smoke", async ({ page }) => {
+    const projectId = await resolveSeedProjectId();
+    await page.goto(`/projects/${projectId}/curation`);
+    const rows = page.locator('[data-selected]');
+    await rows.first().click();
+    await page.getByRole('button', { name: /^Merge/ }).click();
+    const dialog = page.locator('[data-merge-dialog]');
+    await expect(dialog).toBeVisible();
+    const transformDuringOpen = await dialog.evaluate((el) => getComputedStyle(el).transform);
+    // Under reduced motion, tw-animate-css collapses the enter animation to opacity-only;
+    // transform should be either 'none' or the identity matrix — never a translate/scale delta.
+    expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(transformDuringOpen);
+  });
+});
