@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 
 import type { ProcessingStatusResponse, ProjectOverviewResponse } from "../../lib/api/contracts";
 import {
@@ -10,6 +11,19 @@ import {
   reprocessProject,
 } from "../../lib/api/projects";
 import { useProjectAutosave } from "../../lib/autosave/use-project-autosave";
+import { panelVariants } from "../../lib/motion/variants";
+import { useMotionPreset } from "../../lib/motion/use-motion-preset";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { ProjectCurationWorkspace } from "./project-curation-workspace";
 import { ProjectExplorationWorkspace } from "./project-exploration-workspace";
 
@@ -24,12 +38,28 @@ function formatByteSize(bytes: number | null | undefined) {
   return `${bytes} bytes`;
 }
 
+function autosaveStatusLabel(status: string) {
+  switch (status) {
+    case "saving":
+      return "Saving...";
+    case "saved":
+      return "Saved";
+    case "dirty":
+      return "Unsaved changes";
+    case "error":
+      return "Save failed";
+    default:
+      return null;
+  }
+}
+
 export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   const [project, setProject] = useState<ProjectOverviewResponse | null>(null);
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [isRerunning, setIsRerunning] = useState(false);
+  const variants = useMotionPreset(panelVariants);
 
   useEffect(() => {
     let active = true;
@@ -101,21 +131,23 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
 
   if (error) {
     return (
-      <div className="page">
-        <section className="panel">
-          <h1>Project unavailable</h1>
-          <p className="error">{error}</p>
-        </section>
+      <div className="flex flex-col gap-6">
+        <Alert variant="destructive">
+          <AlertTitle>Something went wrong</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="page">
-        <section className="panel">
-          <p>Loading project overview...</p>
-        </section>
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardContent>
+            <p className="text-[--muted-foreground]">Loading...</p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -123,6 +155,7 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   const activeProject = autosave.savedProject ?? project;
   const activeStatus = processingStatus ?? activeProject.processingStatus ?? null;
   const currentRun = activeStatus?.currentRun ?? null;
+  const statusLabel = autosaveStatusLabel(autosave.status);
 
   async function handleRerun() {
     setIsRerunning(true);
@@ -147,79 +180,131 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   }
 
   return (
-    <div className="page">
-      <section className="panel stack">
-        <span className="pill">Default overview</span>
-        <h1>{activeProject.title}</h1>
-        <p>{activeProject.description}</p>
+    <div className="flex flex-col gap-6">
+      <motion.div variants={variants} initial="hidden" animate="visible">
+        <Card>
+          <CardHeader>
+            <Badge variant="outline" className="w-fit">
+              Default overview
+            </Badge>
+            <CardTitle className="text-2xl">{activeProject.title}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            <p className="text-[--muted-foreground]">{activeProject.description}</p>
 
-        <div className="meta-grid">
-          <div className="panel">
-            <strong>Source status</strong>
-            <div>Source status: {activeProject.sourceStatus}</div>
-          </div>
-          <div className="panel">
-            <strong>Latest revision</strong>
-            <div>Latest revision: {activeStatus?.activeRevision ?? activeProject.latestRevision}</div>
-          </div>
-          <div className="panel">
-            <strong>Overview route</strong>
-            <div>{activeProject.overviewRoute}</div>
-          </div>
-        </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="p-4 gap-1">
+                <strong>Source status</strong>
+                <p className="text-[--muted-foreground]">
+                  Source status: {activeProject.sourceStatus}
+                </p>
+              </Card>
+              <Card className="p-4 gap-1">
+                <strong>Latest revision</strong>
+                <p className="text-[--muted-foreground]">
+                  Latest revision: {activeStatus?.activeRevision ?? activeProject.latestRevision}
+                </p>
+              </Card>
+              <Card className="p-4 gap-1">
+                <strong>Overview route</strong>
+                <p className="text-[--muted-foreground]">{activeProject.overviewRoute}</p>
+              </Card>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
 
-        <div className="grid grid--two">
-          <section className="panel stack">
-            <h2>Project notes</h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Project notes</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
             {isEditingDescription ? (
-              <div className="field">
-                <label htmlFor="project-description-edit">Short description</label>
-                <textarea
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="project-description-edit">Short description</Label>
+                <Textarea
                   id="project-description-edit"
                   value={autosave.description}
                   onChange={(event) => autosave.setDescription(event.target.value)}
                 />
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button
+                    type="button"
+                    onClick={() => setIsEditingDescription(false)}
+                  >
+                    Save description
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditingDescription(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
               </div>
             ) : (
-              <button
-                className="button button--secondary"
+              <Button
+                variant="outline"
                 type="button"
+                className="w-fit"
                 onClick={() => setIsEditingDescription(true)}
               >
                 Edit description
-              </button>
+              </Button>
             )}
-            <div className="status">Autosave status: {autosave.status}</div>
-          </section>
+            {statusLabel ? (
+              <span
+                className={
+                  autosave.status === "error"
+                    ? "text-[--destructive] font-semibold text-sm"
+                    : "text-[--confidence-high] font-semibold text-sm"
+                }
+              >
+                {statusLabel}
+              </span>
+            ) : null}
+          </CardContent>
+        </Card>
 
-          <section className="panel stack">
-            <h2>Source details</h2>
+        <Card>
+          <CardHeader>
+            <CardTitle>Source details</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
             <div>Kind: {activeProject.sourceKind}</div>
             {activeProject.storyFileName ? <div>{activeProject.storyFileName}</div> : null}
             {activeProject.storyMimeType ? <div>{activeProject.storyMimeType}</div> : null}
             {activeProject.storyByteSize ? <div>{formatByteSize(activeProject.storyByteSize)}</div> : null}
             <div>Source document: {activeProject.sourceDocumentId}</div>
-          </section>
-        </div>
+          </CardContent>
+        </Card>
+      </div>
 
-        <section className="panel stack">
-          <div className="button-row">
-            <h2>Processing</h2>
-            <button
-              className="button button--secondary"
-              type="button"
-              disabled={isRerunning}
-              onClick={() => void handleRerun()}
-            >
-              {isRerunning ? "Starting rerun..." : "Rerun processing"}
-            </button>
-          </div>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-4">
+          <CardTitle>Processing</CardTitle>
+          <Button
+            variant="outline"
+            type="button"
+            disabled={isRerunning}
+            onClick={() => void handleRerun()}
+          >
+            {isRerunning ? "Starting rerun..." : "Rerun processing"}
+          </Button>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
           {currentRun ? (
             <>
               <div>Current stage: {currentRun.stage}</div>
               <div>Run kind: {currentRun.runKind}</div>
               <div>Last update: {currentRun.updatedAt ?? "pending"}</div>
-              {currentRun.errorSummary ? <div className="error">Failure: {currentRun.errorSummary}</div> : null}
+              {currentRun.errorSummary ? (
+                <span className="text-[--destructive] font-semibold">
+                  Failure: {currentRun.errorSummary}
+                </span>
+              ) : null}
             </>
           ) : (
             <div>No processing run available.</div>
@@ -227,11 +312,11 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
           <div>
             Last successful run: {activeStatus?.lastSuccessfulRun ? activeStatus.lastSuccessfulRun.runKind : "none yet"}
           </div>
-        </section>
+        </CardContent>
+      </Card>
 
-        <ProjectCurationWorkspace projectId={projectId} />
-        <ProjectExplorationWorkspace projectId={projectId} />
-      </section>
+      <ProjectCurationWorkspace projectId={projectId} />
+      <ProjectExplorationWorkspace projectId={projectId} />
     </div>
   );
 }
