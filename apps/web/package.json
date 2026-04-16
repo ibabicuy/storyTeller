@@ -21,6 +21,7 @@
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.11.1",
     "@playwright/test": "1.56.1",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/node": "24.8.1",
