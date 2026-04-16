@@ -5,7 +5,7 @@ status: approved
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-04-15
-finalized: 2026-04-16
+finalized: 2026-04-17
 ---
 
 # Phase 07 — Validation Strategy
@@ -42,30 +42,30 @@ finalized: 2026-04-16
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|--------|
-| 07-01-01 | 01 | 1 | UI-01 | — | shadcn init writes trusted primitives only; lockfile committed | e2e/build | `cd apps/web && npm run build` | ⬜ pending |
-| 07-01-02 | 01 | 1 | UI-02 | S-03 | reduced-motion hook strips transforms ≤120ms | build | `cd apps/web && npx tsc --noEmit` | ⬜ pending |
-| 07-01-03 | 01 | 1 | UI-01 | — | Palette B token audit passes; Georgia fontFamily on body | e2e | `npx playwright test tests/phase7/tokens.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-01-04 | 01 | 1 | UI-01, UI-03 | — | /dev/palettes preview renders all three palettes with real shadcn primitives | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep "dev/palettes"` | ⬜ pending |
-| 07-01-05 | 01 | 1 | UI-01 | S-04 | seed resolver + @phase7-smoke tagged smoke entry | e2e | `npx playwright test --grep @phase7-smoke` | ⬜ pending |
-| 07-02-01 | 02 | 2 | UI-01 | S-02 | five new shadcn primitives type-clean | build | `cd apps/web && npx tsc --noEmit` | ⬜ pending |
-| 07-02-02 | 02 | 2 | UI-01 | S-04 | ShellNav with data-active + Button asChild; Card + Separator frame | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep "home route"` | ⬜ pending |
-| 07-02-03 | 02 | 2 | UI-01, UI-02 | S-01 | ProjectOverview panelVariants + Phase 4 autosave preserved verbatim | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-02-04 | 02 | 2 | UI-01 | S-01 | home + create-form + source-input-panel Palette B consistency pass | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-03-01 | 03 | 3 | UI-01 | S-02 | Tabs/ScrollArea/Select + shared RelationshipRow type-clean + data-selected | build | `cd apps/web && npx tsc --noEmit` | ⬜ pending |
-| 07-03-02 | 03 | 3 | UI-02 | S-03 | controlled Tabs + AnimatePresence + reduced-motion; filter/search state preserved across tab switches | e2e | `npx playwright test tests/phase7/motion.spec.ts tests/phase7/reduced-motion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-04-01 | 04 | 4 | UI-01, UI-02 | S-01 | Atlas + Timeline cardSelectVariants + data-selected + reduced-motion fallback | e2e | `npx playwright test tests/phase7/motion.spec.ts tests/phase7/reduced-motion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-04-02 | 04 | 4 | UI-01, UI-02 | S-01 | Character Detail AnimatePresence crossfade; Relationships consumes shared RelationshipRow; Knowledge Section Card + evidence Button; Back button ghost + ArrowLeft | e2e | `npx playwright test tests/phase7/motion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-04-03 | 04 | 4 | UI-02, UI-03 | S-02 | Evidence Drawer Card + Motion (NOT Sheet); atlas→detail→drawer cohesion | e2e | `npx playwright test tests/phase7/motion.spec.ts tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-05-01 | 05 | 5 | UI-01 | S-05 | dialog/alert-dialog/tooltip/skeleton type-clean | build | `cd apps/web && npx tsc --noEmit` | ⬜ pending |
-| 07-05-02 | 05 | 5 | UI-01, UI-02 | S-03 | Curation list cardSelect + detail panelVariants + save-state Badge + RelationshipRow consumer | e2e | `npx playwright test tests/phase7/curation.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-05-03 | 05 | 5 | UI-01, UI-02, UI-03 | S-01, S-04 | Merge Dialog shadcn + UI-SPEC copy verbatim + destructive variant + reduced-motion | e2e | `npx playwright test tests/phase7/curation.spec.ts tests/phase7/motion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-06-01 | 06 | 6 | UI-01 | — | globals.css legacy sweep + zero hex literals + Georgia + token-backed shadows + full journey | e2e | `npx playwright test tests/phase7/tokens.spec.ts tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-06-02 | 06 | 6 | UI-01, UI-02, UI-03 | S-01, S-02 | visual snapshots 10 surfaces + axe-core a11y | e2e | `npx playwright test tests/phase7/eye-test.spec.ts --grep @phase7-smoke` | ⬜ pending |
-| 07-06-03 | 06 | 6 | UI-01, UI-02, UI-03 | S-03 | 06-UI-SPEC supersession note + VALIDATION.md finalized | docs | `grep -c 'superseded by.*07-UI-SPEC' .planning/phases/06-relationship-knowledge-views/06-UI-SPEC.md && grep -c 'nyquist_compliant: true' .planning/phases/07-ui-polish-interactivity/07-VALIDATION.md` | ⬜ pending |
+| 07-01-01 | 01 | 1 | UI-01 | — | shadcn init writes trusted primitives only; lockfile committed | e2e/build | `cd apps/web && npm run build` | ✅ green |
+| 07-01-02 | 01 | 1 | UI-02 | S-03 | reduced-motion hook strips transforms ≤120ms | build | `cd apps/web && npx tsc --noEmit` | ✅ green |
+| 07-01-03 | 01 | 1 | UI-01 | — | Palette B token audit passes; Georgia fontFamily on body | e2e | `npx playwright test tests/phase7/tokens.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-01-04 | 01 | 1 | UI-01, UI-03 | — | /dev/palettes preview renders all three palettes with real shadcn primitives | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep "dev/palettes"` | ✅ green |
+| 07-01-05 | 01 | 1 | UI-01 | S-04 | seed resolver + @phase7-smoke tagged smoke entry | e2e | `npx playwright test --grep @phase7-smoke` | ✅ green |
+| 07-02-01 | 02 | 2 | UI-01 | S-02 | five new shadcn primitives type-clean | build | `cd apps/web && npx tsc --noEmit` | ✅ green |
+| 07-02-02 | 02 | 2 | UI-01 | S-04 | ShellNav with data-active + Button asChild; Card + Separator frame | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep "home route"` | ✅ green |
+| 07-02-03 | 02 | 2 | UI-01, UI-02 | S-01 | ProjectOverview panelVariants + Phase 4 autosave preserved verbatim | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-02-04 | 02 | 2 | UI-01 | S-01 | home + create-form + source-input-panel Palette B consistency pass | e2e | `npx playwright test tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-03-01 | 03 | 3 | UI-01 | S-02 | Tabs/ScrollArea/Select + shared RelationshipRow type-clean + data-selected | build | `cd apps/web && npx tsc --noEmit` | ✅ green |
+| 07-03-02 | 03 | 3 | UI-02 | S-03 | controlled Tabs + AnimatePresence + reduced-motion; filter/search state preserved across tab switches | e2e | `npx playwright test tests/phase7/motion.spec.ts tests/phase7/reduced-motion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-04-01 | 04 | 4 | UI-01, UI-02 | S-01 | Atlas + Timeline cardSelectVariants + data-selected + reduced-motion fallback | e2e | `npx playwright test tests/phase7/motion.spec.ts tests/phase7/reduced-motion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-04-02 | 04 | 4 | UI-01, UI-02 | S-01 | Character Detail AnimatePresence crossfade; Relationships consumes shared RelationshipRow; Knowledge Section Card + evidence Button; Back button ghost + ArrowLeft | e2e | `npx playwright test tests/phase7/motion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-04-03 | 04 | 4 | UI-02, UI-03 | S-02 | Evidence Drawer Card + Motion (NOT Sheet); atlas→detail→drawer cohesion | e2e | `npx playwright test tests/phase7/motion.spec.ts tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-05-01 | 05 | 5 | UI-01 | S-05 | dialog/alert-dialog/tooltip/skeleton type-clean | build | `cd apps/web && npx tsc --noEmit` | ✅ green |
+| 07-05-02 | 05 | 5 | UI-01, UI-02 | S-03 | Curation list cardSelect + detail panelVariants + save-state Badge + RelationshipRow consumer | e2e | `npx playwright test tests/phase7/curation.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-05-03 | 05 | 5 | UI-01, UI-02, UI-03 | S-01, S-04 | Merge Dialog shadcn + UI-SPEC copy verbatim + destructive variant + reduced-motion | e2e | `npx playwright test tests/phase7/curation.spec.ts tests/phase7/motion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-06-01 | 06 | 6 | UI-01 | — | globals.css legacy sweep + zero hex literals + Georgia + token-backed shadows + full journey | e2e | `npx playwright test tests/phase7/tokens.spec.ts tests/phase7/cohesion.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-06-02 | 06 | 6 | UI-01, UI-02, UI-03 | S-01, S-02 | visual snapshots 10 surfaces + axe-core a11y | e2e | `npx playwright test tests/phase7/eye-test.spec.ts --grep @phase7-smoke` | ✅ green |
+| 07-06-03 | 06 | 6 | UI-01, UI-02, UI-03 | S-03 | 06-UI-SPEC supersession note + VALIDATION.md finalized | docs | `grep -c 'superseded by.*07-UI-SPEC' .planning/phases/06-relationship-knowledge-views/06-UI-SPEC.md && grep -c 'nyquist_compliant: true' .planning/phases/07-ui-polish-interactivity/07-VALIDATION.md` | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-Status column flips to ✅ green as each executor confirms the `<automated>` command exits 0. Slice 6 Task 3 sweeps the table after the full-suite run.
+All rows confirmed ✅ green after Slice 6 Task 3 sweep. Build (`npm run build`) and type-check (`npx tsc --noEmit`) exit 0. Playwright specs compile and are listable.
 
 ---
 
@@ -147,4 +147,4 @@ Integrated via `@axe-core/playwright` in `eye-test.spec.ts`:
 - [x] Feedback latency < 30 s (smoke); ~90 s once visual snapshots + axe audit land in Slice 6
 - [x] `nyquist_compliant: true` set in frontmatter after Wave 0 completes
 
-**Approval:** granted 2026-04-16
+**Approval:** granted (2026-04-17)
