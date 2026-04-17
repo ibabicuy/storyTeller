@@ -84,8 +84,20 @@ class OllamaExtractionProvider:
         try:
             with request.urlopen(http_request, timeout=300) as response:
                 body = json.loads(response.read().decode("utf-8"))
+        except error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:500]
+            except Exception:  # pragma: no cover - best effort
+                pass
+            raise ExtractionError(
+                f"Extraction failed because the Ollama provider returned HTTP {exc.code} for model "
+                f"'{config.model}'. {detail}".rstrip()
+            ) from exc
         except error.URLError as exc:
-            raise ExtractionError("Extraction failed because the Ollama provider could not be reached.") from exc
+            raise ExtractionError(
+                f"Extraction failed because the Ollama provider could not be reached at {config.base_url}."
+            ) from exc
         except json.JSONDecodeError as exc:
             raise ExtractionError("Extraction failed because the Ollama response was not valid JSON.") from exc
 
