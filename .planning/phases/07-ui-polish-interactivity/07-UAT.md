@@ -14,12 +14,12 @@ updated: 2026-04-17T07:55:00Z
 
 ## Current Test
 
-number: 2
-name: Navigation Active State
+number: 3
+name: Project Overview Hero Animation
 expected: |
-  Click between "Home" / "Projects" / "New project" links in the header.
-  The active link shows a visible highlight (crimson background + paper-colored text).
-  Navigation should feel instant (client-side, no full page refresh).
+  Open any existing project.
+  The overview Card fades-in-and-slides on first mount (soft, ~220ms envelope).
+  With `prefers-reduced-motion: reduce` in the browser, the same Card appears with opacity-only fade (no translate).
 awaiting: user response
 
 ## Tests
@@ -38,7 +38,11 @@ expected: |
   Click between "Home" / "Projects" / "New project" links in the header.
   The active link shows a visible highlight (crimson background + paper-colored text).
   Navigation should feel instant (client-side, no full page refresh).
-result: [pending]
+result: [pass]
+notes: |
+  Rebuilt as segmented-control pill in follow-up fix (crimson active, muted
+  inactive, ambient shadow). Fixed invalid bg-[--accent] syntax + startsWith
+  double-active bug.
 
 ### 3. Project Overview Hero Animation
 expected: |
@@ -148,9 +152,9 @@ result: [pending]
 ## Summary
 
 total: 16
-passed: 1
+passed: 2
 issues: 0
-pending: 15
+pending: 14
 skipped: 0
 blocked: 0
 
