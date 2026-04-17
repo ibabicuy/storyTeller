@@ -31,7 +31,7 @@ export default function RootLayout({
               <ShellNav />
             </header>
             <Separator />
-            <main className="px-8 pb-10 pt-6">{children}</main>
+            <main className="px-8 pb-10 pt-6 min-h-[70vh]">{children}</main>
           </Card>
         </div>
       </body>

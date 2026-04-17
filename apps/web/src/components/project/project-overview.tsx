@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 import type { ProcessingStatusResponse, ProjectOverviewResponse } from "../../lib/api/contracts";
 import {
@@ -14,11 +14,15 @@ import { useProjectAutosave } from "../../lib/autosave/use-project-autosave";
 import type { Variants } from "motion/react";
 import { useMotionPreset } from "../../lib/motion/use-motion-preset";
 
-// Opacity-only hero fade — no translate, slower envelope (440ms) so the
-// entrance reads as a calm reveal rather than a snap. See UAT Test 3.
+// Skeleton → real content crossfade. Shared duration keeps both sides of
+// the swap in step. Temporarily bumped to 1200ms so the transition is
+// visually diagnosable; drop to ~440ms once tuned. See UAT Test 3.
+const CROSSFADE_DURATION = 0.44;
+const EASE = [0.22, 1, 0.36, 1] as const;
 const heroVariants: Variants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.44, ease: [0.22, 1, 0.36, 1] } },
+  visible: { opacity: 1, transition: { duration: CROSSFADE_DURATION, ease: EASE } },
+  exit: { opacity: 0, transition: { duration: CROSSFADE_DURATION, ease: EASE } },
 };
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -149,8 +153,17 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
 
   if (!project) {
     return (
-      <div className="flex flex-col gap-6" aria-busy="true" aria-live="polite">
-        <motion.div variants={variants} initial="hidden" animate="visible">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key="skeleton"
+          variants={heroVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="flex flex-col gap-6"
+          aria-busy="true"
+          aria-live="polite"
+        >
           <Card>
             <CardHeader>
               <div className="h-5 w-24 rounded-md bg-muted" />
@@ -172,40 +185,7 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
             </CardContent>
           </Card>
         </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-32 rounded bg-muted" />
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <div className="h-9 w-36 rounded bg-muted" />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-32 rounded bg-muted" />
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              <div className="h-4 w-2/3 rounded bg-muted" />
-              <div className="h-4 w-1/2 rounded bg-muted" />
-              <div className="h-4 w-3/4 rounded bg-muted" />
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-4">
-            <div className="h-5 w-28 rounded bg-muted" />
-            <div className="h-9 w-40 rounded bg-muted" />
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            <div className="h-4 w-1/2 rounded bg-muted" />
-            <div className="h-4 w-1/3 rounded bg-muted" />
-            <div className="h-4 w-2/5 rounded bg-muted" />
-          </CardContent>
-        </Card>
-      </div>
+      </AnimatePresence>
     );
   }
 
@@ -271,7 +251,12 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
         </Card>
       </motion.div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <motion.div
+        variants={variants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 md:grid-cols-2 gap-6"
+      >
         <Card>
           <CardHeader>
             <CardTitle>Project notes</CardTitle>
@@ -337,8 +322,9 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
             <div>Source document: {activeProject.sourceDocumentId}</div>
           </CardContent>
         </Card>
-      </div>
+      </motion.div>
 
+      <motion.div variants={variants} initial="hidden" animate="visible">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-4">
           <CardTitle>Processing</CardTitle>
@@ -371,9 +357,14 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
           </div>
         </CardContent>
       </Card>
+      </motion.div>
 
-      <ProjectCurationWorkspace projectId={projectId} />
-      <ProjectExplorationWorkspace projectId={projectId} />
+      <motion.div variants={variants} initial="hidden" animate="visible">
+        <ProjectCurationWorkspace projectId={projectId} />
+      </motion.div>
+      <motion.div variants={variants} initial="hidden" animate="visible">
+        <ProjectExplorationWorkspace projectId={projectId} />
+      </motion.div>
     </div>
   );
 }
