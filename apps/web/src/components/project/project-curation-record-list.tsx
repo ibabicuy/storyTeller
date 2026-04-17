@@ -9,11 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMotionPreset } from "@/lib/motion/use-motion-preset";
-import {
-  cardSelectVariants,
-  listContainerVariants,
-  listItemVariants,
-} from "@/lib/motion/variants";
+import { cardSelectVariants } from "@/lib/motion/variants";
 
 type ProjectCurationRecordListProps = {
   title: string;
@@ -33,8 +29,6 @@ export function ProjectCurationRecordList({
   onSelect,
 }: ProjectCurationRecordListProps) {
   const cardVariants = useMotionPreset(cardSelectVariants);
-  const containerVariants = useMotionPreset(listContainerVariants);
-  const itemVariants = useMotionPreset(listItemVariants);
 
   return (
     <Card className="flex flex-col h-full">
@@ -58,16 +52,11 @@ export function ProjectCurationRecordList({
             </p>
           </div>
         ) : (
-          <motion.ul
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="flex flex-col gap-2 p-3"
-          >
+          <ul className="flex flex-col gap-2 p-3">
             {records.map((record) => {
               const isSelected = selectedRecordId === record.recordId;
               return (
-                <motion.li key={record.recordId} variants={itemVariants}>
+                <li key={record.recordId}>
                   <motion.button
                     type="button"
                     variants={cardVariants}
@@ -87,10 +76,10 @@ export function ProjectCurationRecordList({
                       <span className="text-[15px] text-muted-foreground leading-[1.4]">{record.evidenceCount} evidence</span>
                     </div>
                   </motion.button>
-                </motion.li>
+                </li>
               );
             })}
-          </motion.ul>
+          </ul>
         )}
       </ScrollArea>
     </Card>
