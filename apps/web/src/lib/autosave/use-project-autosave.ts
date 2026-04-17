@@ -17,13 +17,36 @@ export function useProjectAutosave({ project, initialStoryText = "" }: UseProjec
   const [storyText, setStoryText] = useState(initialStoryText);
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const [savedProject, setSavedProject] = useState<ProjectOverviewResponse | null>(project);
+  const projectId = project?.projectId ?? null;
 
+  // Only reset editing state when the user navigates to a different project.
+  // Updating the `project` reference (e.g. after a successful save or during
+  // processing-status polling) must NOT wipe local description/status —
+  // otherwise the "Saved" label is clobbered before the user can see it.
   useEffect(() => {
     setSavedProject(project);
     setDescription(project?.description ?? "");
     setStoryText(initialStoryText);
     setStatus("idle");
-  }, [initialStoryText, project]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  // Keep the latest saved project reference in sync when the parent supplies
+  // a refreshed copy of the same project (e.g. from status polling).
+  useEffect(() => {
+    if (project && project.projectId === savedProject?.projectId) {
+      setSavedProject(project);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
+
+  // Auto-collapse "saved" back to "idle" after a short hold so the label
+  // stays visible long enough to read but doesn't linger forever.
+  useEffect(() => {
+    if (status !== "saved") return;
+    const t = window.setTimeout(() => setStatus("idle"), 1800);
+    return () => window.clearTimeout(t);
+  }, [status]);
 
   const persistChanges = useEffectEvent(async (nextDescription: string, nextStoryText: string) => {
     if (!project) {

@@ -14,12 +14,12 @@ updated: 2026-04-17T07:55:00Z
 
 ## Current Test
 
-number: 3
-name: Project Overview Hero Animation
+number: 4
+name: Autosave Preserved (Phase 4)
 expected: |
-  Open any existing project.
-  The overview Card fades-in-and-slides on first mount (soft, ~220ms envelope).
-  With `prefers-reduced-motion: reduce` in the browser, the same Card appears with opacity-only fade (no translate).
+  On a project overview, edit the description and click "Save description".
+  Status label cycles through "Unsaved changes" → "Saving..." → "Saved".
+  Copy matches exactly — no regression from the Phase 4 contract.
 awaiting: user response
 
 ## Tests
@@ -49,7 +49,13 @@ expected: |
   Open any existing project.
   The overview Card fades-in-and-slides on first mount (soft, ~220ms envelope).
   With `prefers-reduced-motion: reduce` in the browser, the same Card appears with opacity-only fade (no translate).
-result: [pending]
+result: [pass]
+notes: |
+  Substantial follow-up fixes: switched hero to opacity-only (no translate)
+  at 440ms, added full-page skeleton with matching dimensions to prevent
+  layout jump, wrapped each subsection in its own fade-in, removed
+  per-item stagger on curation record lists, and added app/template.tsx
+  route-crossfade to smooth transitions between short/tall routes.
 
 ### 4. Autosave Preserved (Phase 4)
 expected: |
@@ -152,9 +158,9 @@ result: [pending]
 ## Summary
 
 total: 16
-passed: 2
+passed: 3
 issues: 0
-pending: 14
+pending: 13
 skipped: 0
 blocked: 0
 

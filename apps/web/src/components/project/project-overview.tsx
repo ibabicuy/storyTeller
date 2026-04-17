@@ -258,19 +258,41 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
         className="grid grid-cols-1 md:grid-cols-2 gap-6"
       >
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
             <CardTitle>Project notes</CardTitle>
+            <span
+              aria-live="polite"
+              className={
+                statusLabel
+                  ? autosave.status === "error"
+                    ? "text-[--destructive] font-semibold text-sm"
+                    : "text-[--confidence-high] font-semibold text-sm"
+                  : "text-[--muted-foreground] text-sm"
+              }
+            >
+              {statusLabel ?? "\u00A0"}
+            </span>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {isEditingDescription ? (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="project-description-edit">Short description</Label>
-                <Textarea
-                  id="project-description-edit"
-                  value={autosave.description}
-                  onChange={(event) => autosave.setDescription(event.target.value)}
-                />
-                <div className="flex flex-wrap gap-2 pt-2">
+          <CardContent className="flex flex-col gap-3">
+            <Label htmlFor="project-description-edit">Short description</Label>
+            <Textarea
+              id="project-description-edit"
+              value={autosave.description}
+              onChange={(event) => autosave.setDescription(event.target.value)}
+              readOnly={!isEditingDescription}
+              aria-readonly={!isEditingDescription}
+              className={
+                isEditingDescription
+                  ? undefined
+                  : "cursor-pointer bg-muted/40"
+              }
+              onClick={() => {
+                if (!isEditingDescription) setIsEditingDescription(true);
+              }}
+            />
+            <div className="flex flex-wrap gap-2 pt-1 min-h-9">
+              {isEditingDescription ? (
+                <>
                   <Button
                     type="button"
                     onClick={() => setIsEditingDescription(false)}
@@ -284,29 +306,18 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
                   >
                     Cancel
                   </Button>
-                </div>
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                type="button"
-                className="w-fit"
-                onClick={() => setIsEditingDescription(true)}
-              >
-                Edit description
-              </Button>
-            )}
-            {statusLabel ? (
-              <span
-                className={
-                  autosave.status === "error"
-                    ? "text-[--destructive] font-semibold text-sm"
-                    : "text-[--confidence-high] font-semibold text-sm"
-                }
-              >
-                {statusLabel}
-              </span>
-            ) : null}
+                </>
+              ) : (
+                <Button
+                  variant="outline"
+                  type="button"
+                  className="w-fit"
+                  onClick={() => setIsEditingDescription(true)}
+                >
+                  Edit description
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
 
