@@ -142,9 +142,9 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
 
   if (!project) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6" aria-busy="true" aria-live="polite">
         <motion.div variants={variants} initial="hidden" animate="visible">
-          <Card aria-busy="true">
+          <Card>
             <CardHeader>
               <div className="h-5 w-24 rounded-md bg-muted animate-pulse" />
               <div className="h-8 w-2/3 rounded-md bg-muted animate-pulse" />
@@ -165,6 +165,39 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
             </CardContent>
           </Card>
         </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <div className="h-5 w-32 rounded bg-muted animate-pulse" />
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <div className="h-9 w-36 rounded bg-muted animate-pulse" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <div className="h-5 w-32 rounded bg-muted animate-pulse" />
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              <div className="h-4 w-2/3 rounded bg-muted animate-pulse" />
+              <div className="h-4 w-1/2 rounded bg-muted animate-pulse" />
+              <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <div className="h-5 w-28 rounded bg-muted animate-pulse" />
+            <div className="h-9 w-40 rounded bg-muted animate-pulse" />
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <div className="h-4 w-1/2 rounded bg-muted animate-pulse" />
+            <div className="h-4 w-1/3 rounded bg-muted animate-pulse" />
+            <div className="h-4 w-2/5 rounded bg-muted animate-pulse" />
+          </CardContent>
+        </Card>
       </div>
     );
   }
