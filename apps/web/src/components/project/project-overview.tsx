@@ -11,8 +11,15 @@ import {
   reprocessProject,
 } from "../../lib/api/projects";
 import { useProjectAutosave } from "../../lib/autosave/use-project-autosave";
-import { panelVariants } from "../../lib/motion/variants";
+import type { Variants } from "motion/react";
 import { useMotionPreset } from "../../lib/motion/use-motion-preset";
+
+// Opacity-only hero fade — no translate, slower envelope (440ms) so the
+// entrance reads as a calm reveal rather than a snap. See UAT Test 3.
+const heroVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.44, ease: [0.22, 1, 0.36, 1] } },
+};
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,7 +66,7 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   const [error, setError] = useState<string | null>(null);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [isRerunning, setIsRerunning] = useState(false);
-  const variants = useMotionPreset(panelVariants);
+  const variants = useMotionPreset(heroVariants);
 
   useEffect(() => {
     let active = true;
@@ -146,19 +153,19 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
         <motion.div variants={variants} initial="hidden" animate="visible">
           <Card>
             <CardHeader>
-              <div className="h-5 w-24 rounded-md bg-muted animate-pulse" />
-              <div className="h-8 w-2/3 rounded-md bg-muted animate-pulse" />
+              <div className="h-5 w-24 rounded-md bg-muted" />
+              <div className="h-8 w-2/3 rounded-md bg-muted" />
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
-                <div className="h-4 w-full rounded bg-muted animate-pulse" />
-                <div className="h-4 w-5/6 rounded bg-muted animate-pulse" />
+                <div className="h-4 w-full rounded bg-muted" />
+                <div className="h-4 w-5/6 rounded bg-muted" />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[0, 1, 2].map((i) => (
                   <Card key={i} className="p-4 gap-2">
-                    <div className="h-4 w-1/2 rounded bg-muted animate-pulse" />
-                    <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+                    <div className="h-4 w-1/2 rounded bg-muted" />
+                    <div className="h-4 w-3/4 rounded bg-muted" />
                   </Card>
                 ))}
               </div>
@@ -169,33 +176,33 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
-              <div className="h-5 w-32 rounded bg-muted animate-pulse" />
+              <div className="h-5 w-32 rounded bg-muted" />
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              <div className="h-9 w-36 rounded bg-muted animate-pulse" />
+              <div className="h-9 w-36 rounded bg-muted" />
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <div className="h-5 w-32 rounded bg-muted animate-pulse" />
+              <div className="h-5 w-32 rounded bg-muted" />
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
-              <div className="h-4 w-2/3 rounded bg-muted animate-pulse" />
-              <div className="h-4 w-1/2 rounded bg-muted animate-pulse" />
-              <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+              <div className="h-4 w-2/3 rounded bg-muted" />
+              <div className="h-4 w-1/2 rounded bg-muted" />
+              <div className="h-4 w-3/4 rounded bg-muted" />
             </CardContent>
           </Card>
         </div>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4">
-            <div className="h-5 w-28 rounded bg-muted animate-pulse" />
-            <div className="h-9 w-40 rounded bg-muted animate-pulse" />
+            <div className="h-5 w-28 rounded bg-muted" />
+            <div className="h-9 w-40 rounded bg-muted" />
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
-            <div className="h-4 w-1/2 rounded bg-muted animate-pulse" />
-            <div className="h-4 w-1/3 rounded bg-muted animate-pulse" />
-            <div className="h-4 w-2/5 rounded bg-muted animate-pulse" />
+            <div className="h-4 w-1/2 rounded bg-muted" />
+            <div className="h-4 w-1/3 rounded bg-muted" />
+            <div className="h-4 w-2/5 rounded bg-muted" />
           </CardContent>
         </Card>
       </div>
