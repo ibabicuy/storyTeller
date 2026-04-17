@@ -14,14 +14,12 @@ updated: 2026-04-17T07:55:00Z
 
 ## Current Test
 
-number: 1
-name: Editorial Shell (Palette B)
+number: 2
+name: Navigation Active State
 expected: |
-  Open the app at `/`. The shell should feel editorial:
-    - Cool off-white background (#FAFAF7), not stark white
-    - Single rounded Card frame centered, max-width ~1120px
-    - Georgia serif everywhere including nav links
-    - Crimson (#A02538) accent reserved for primary affordances only
+  Click between "Home" / "Projects" / "New project" links in the header.
+  The active link shows a visible highlight (crimson background + paper-colored text).
+  Navigation should feel instant (client-side, no full page refresh).
 awaiting: user response
 
 ## Tests
@@ -33,7 +31,7 @@ expected: |
     - Single rounded Card frame centered, max-width ~1120px
     - Georgia serif everywhere including nav links
     - Crimson (#A02538) accent reserved for primary affordances only
-result: [pending]
+result: [pass]
 
 ### 2. Navigation Active State
 expected: |
@@ -150,9 +148,9 @@ result: [pending]
 ## Summary
 
 total: 16
-passed: 0
+passed: 1
 issues: 0
-pending: 16
+pending: 15
 skipped: 0
 blocked: 0
 
