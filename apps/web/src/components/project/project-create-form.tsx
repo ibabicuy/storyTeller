@@ -101,6 +101,7 @@ export function ProjectCreateForm() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="The Left Hand of Darkness"
+                autoFocus
               />
             </div>
 

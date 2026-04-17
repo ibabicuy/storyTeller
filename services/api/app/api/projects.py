@@ -16,6 +16,7 @@ from app.repositories.projects import (
     create_project,
     get_project,
     get_project_for_update,
+    list_projects,
 )
 from app.schemas.projects import (
     AutosaveProjectRequest,
@@ -110,6 +111,13 @@ async def _create_upload_project(request: Request, session: Session) -> dict[str
     enqueue_processing_run(session, project=project, run_kind="initial")
     project_with_runs = get_project_with_runs(session, project.id)
     return build_project_create_response(project_with_runs).model_dump(by_alias=True)
+
+
+@router.get("", response_model=list[ProjectOverviewResponse])
+def list_projects_endpoint(
+    session: Session = Depends(get_session),
+):
+    return [build_project_overview(project).model_dump(by_alias=True) for project in list_projects(session)]
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED, response_model=ProjectCreateResponse)

@@ -153,6 +153,10 @@ export async function autosaveProject(
   return project;
 }
 
+export async function listProjects(): Promise<ProjectOverviewResponse[]> {
+  return requestJson<ProjectOverviewResponse[]>(projectsEndpoint());
+}
+
 export async function getProject(projectId: string): Promise<ProjectOverviewResponse> {
   const project = await requestJson<ProjectOverviewResponse>(`${projectsEndpoint()}/${projectId}`);
   cacheRecentProject(project);
