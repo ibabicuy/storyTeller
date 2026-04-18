@@ -146,7 +146,11 @@ Plans:
   2. User can switch to a 3D graph mode for both the character relationship graph and the event timeline graph.
   3. Clicking a node in the graph opens the entity's detail panel without leaving the graph view — navigation stays in context.
   4. The graph respects shared search, filter, and spoiler-boundary state from the rest of the exploration workspace.
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 08-01-PLAN.md — Install react-force-graph and create Playwright test stubs for GRAPH-01 through GRAPH-04.
+- [ ] 08-02-PLAN.md — Implement ProjectGraphCanvas (SSR-safe renderer), ProjectGraphView (tab owner + toggles + side panel), ProjectGraphEventCard, and integrate Graph tab into workspace.
+- [ ] 08-03-PLAN.md — Phase gate: full automated test run, build confirmation, manual 3D visual verification, and validation sign-off.
 **UI hint**: yes
 
 ### Phase 9: Story Indexing with LlamaIndex
@@ -183,6 +187,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 5. Exploration UI | 4/4 | Executed | - |
 | 6. Relationship & Knowledge Views | 2/2 | Complete | 2026-04-15 |
 | 7. UI Polish & Interactivity | 0/6 | Not started | - |
-| 8. Graph Visualization | 0/TBD | Not started | - |
+| 8. Graph Visualization | 0/3 | Not started | - |
 | 9. Story Indexing with LlamaIndex | 0/TBD | Not started | - |
 | 10. Prompt Engineering & Experimentation | 0/TBD | Not started | - |
