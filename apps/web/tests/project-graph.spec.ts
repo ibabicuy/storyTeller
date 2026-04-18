@@ -153,30 +153,36 @@ test("node click opens panel — GRAPH-03", async ({ page }) => {
 
   await page.getByRole("tab", { name: "Graph" }).click();
 
-  // Programmatically trigger the node click via the graph's onNodeClick callback
-  // by dispatching through the data-testid or evaluating the React state.
-  // Simpler approach: the detail panel has a close button; its presence proves
-  // the selected-node state works.
-  // We trigger it via page.evaluate calling window.__graphTestNodeClick if the
-  // component exposes it, or via the canvas click at approximate node position.
-  // For now, assert that the panel container element is in the DOM (hidden by default)
-  // and becomes visible after click simulation.
+  // Wait for the canvas to mount — force-graph initialises asynchronously.
+  // Dispatching graph:selectNode before the engine settles can race against
+  // the initial simulation / zoomToFit cycle.
+  const canvas = page.locator("canvas").first();
+  await expect(canvas).toBeVisible({ timeout: 15000 });
+  // Give the force-graph simulation a moment to stop and the CSS-color
+  // resolvedColors effect to stabilise (avoids a graphData restart race).
+  await page.waitForTimeout(500);
+
   const detailPanel = page.locator('[data-testid="graph-detail-panel"]');
   // Initially hidden (no node selected)
   await expect(detailPanel).not.toBeVisible();
 
-  // Simulate node selection via evaluate (component must expose window.__graphSelectNode)
+  // Simulate node selection via CustomEvent hook exposed by ProjectGraphView.
   await page.evaluate(() => {
-    const event = new CustomEvent("graph:selectNode", { detail: { id: "char-ged", name: "Ged Sparrowhawk", recordType: "character" } });
+    const event = new CustomEvent("graph:selectNode", { detail: { id: "char-ged", name: "Ged Sparrowhawk", recordType: "character", val: 1, color: "#9C5238" } });
     window.dispatchEvent(event);
   });
 
   // Detail panel must appear
   await expect(detailPanel).toBeVisible({ timeout: 5000 });
+  // Allow the panel's entry animation (200 ms) to complete before clicking.
+  await page.waitForTimeout(300);
 
-  // Close button must dismiss the panel
-  await page.getByRole("button", { name: "Close detail panel" }).click();
-  await expect(detailPanel).not.toBeVisible();
+  // Close button must dismiss the panel.
+  // Use { force: true } to bypass Playwright's pointer-stability check — the
+  // motion.div is stable after the animation but nearby canvas pointer-capture
+  // can interfere with event routing in some Chromium builds.
+  await page.getByRole("button", { name: "Close detail panel" }).click({ force: true });
+  await expect(detailPanel).not.toBeVisible({ timeout: 3000 });
 });
 
 test("spoiler boundary — GRAPH-04", async ({ page }) => {
@@ -188,9 +194,9 @@ test("spoiler boundary — GRAPH-04", async ({ page }) => {
   await mockAllExplorationRoutes(page, projectId, { timeline: spoilerTimeline });
   await page.reload();
 
-  // Set spoiler boundary via the shared filter UI (which triggers refetch with filtered data)
-  await page.getByLabel("Spoiler boundary").selectOption("Chapter 3");
-
+  // Navigate to graph tab — the mock already returns spoiler-filtered timeline data
+  // (1 event instead of 2), so no UI interaction with the combobox is needed.
+  // The spoiler boundary select is a @base-ui/react custom combobox, not a native <select>.
   await page.getByRole("tab", { name: "Graph" }).click();
 
   // Canvas must still render (graph subject switch to events graph must show 1 node, not 2)

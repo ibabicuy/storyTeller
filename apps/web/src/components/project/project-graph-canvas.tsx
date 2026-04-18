@@ -1,7 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ForceGraph2D, ForceGraph3D } from 'react-force-graph';
+import { useEffect, useRef, useState } from 'react';
 
 export interface GraphNode {
   id: string;
@@ -29,6 +28,17 @@ interface ProjectGraphCanvasProps {
   onRegisterFitView: (fn: () => void) => void;
 }
 
+/**
+ * ProjectGraphCanvas — pure-imperative ForceGraph mount.
+ *
+ * Instead of importing from react-force-graph (which bundles 3d-force-graph-ar /
+ * 3d-force-graph-vr whose legacy UMD deps reference THREE and AFRAME as globals),
+ * we dynamically import `force-graph` (2D, d3-only, no globals) and `3d-force-graph`
+ * (3D, proper three.js ESM) directly and drive them imperatively via useEffect.
+ *
+ * This avoids the "THREE is not defined" / "AFRAME is not defined" runtime errors
+ * that the umbrella react-force-graph package causes in Turbopack.
+ */
 export function ProjectGraphCanvas({
   graphData,
   graphMode,
@@ -38,28 +48,11 @@ export function ProjectGraphCanvas({
 }: ProjectGraphCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const graphRef = useRef<any>(null);
+  const graphInstanceRef = useRef<any>(null);
   const [dims, setDims] = useState({ width: 800, height: 600 });
 
   // Resolve CSS custom property colors at mount — canvas ctx cannot resolve CSS vars
-  const [colors, setColors] = useState({
-    primary: '#9C5238',
-    secondary: '#d97706',
-    muted: '#888888',
-    foreground: '#1a1a1a',
-  });
-
-  useEffect(() => {
-    const style = getComputedStyle(document.documentElement);
-    setColors({
-      primary: style.getPropertyValue('--primary').trim() || '#9C5238',
-      secondary: style.getPropertyValue('--secondary').trim() || '#d97706',
-      muted: style.getPropertyValue('--muted-foreground').trim() || '#888888',
-      foreground: style.getPropertyValue('--foreground').trim() || '#1a1a1a',
-    });
-  }, []);
-
-  // ResizeObserver for responsive canvas (react-force-graph requires integer px width/height)
+  // ResizeObserver for responsive canvas
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -71,91 +64,118 @@ export function ProjectGraphCanvas({
     return () => ro.disconnect();
   }, []);
 
-  // Register fitView callback for parent button (avoids forwardRef + dynamic complexity)
+  // Keep stable refs to callbacks so useEffect doesn't re-run on every render
+  const onNodeClickRef = useRef(onNodeClick);
+  const onBackgroundClickRef = useRef(onBackgroundClick);
+  const onRegisterFitViewRef = useRef(onRegisterFitView);
+  onNodeClickRef.current = onNodeClick;
+  onBackgroundClickRef.current = onBackgroundClick;
+  onRegisterFitViewRef.current = onRegisterFitView;
+
+  // (Re)mount the graph engine whenever graphMode changes
   useEffect(() => {
-    onRegisterFitView(() => {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-      graphRef.current?.zoomToFit(400);
-    });
-  }, [onRegisterFitView]);
+    const el = containerRef.current;
+    if (!el) return;
 
-  // Custom node renderer: circle + label below (D-13, D-14, D-15)
-  const nodeCanvasObject = useCallback(
-    (node: object, ctx: CanvasRenderingContext2D, globalScale: number) => {
-      const n = node as GraphNode;
-      const radius = Math.max(4, Math.sqrt(n.val ?? 1) * 3);
-      ctx.beginPath();
-      ctx.arc(n.x!, n.y!, radius, 0, 2 * Math.PI, false);
-      ctx.fillStyle = n.color;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      const fontSize = Math.max(8, 12 / globalScale);
-      ctx.font = `${fontSize}px Sans-Serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = colors.foreground;
-      ctx.fillText(n.name ?? n.id, n.x!, n.y! + radius + 2);
-    },
-    [colors.foreground],
-  );
+    // Destroy previous instance
+    if (graphInstanceRef.current?._destructor) {
+      graphInstanceRef.current._destructor();
+    }
+    el.innerHTML = '';
+    graphInstanceRef.current = null;
 
-  // Always-visible 2D edge labels at link midpoint (D-16 scoped to 2D)
-  const linkCanvasObject = useCallback(
-    (link: object, ctx: CanvasRenderingContext2D, globalScale: number) => {
-      const l = link as GraphLink & { source: GraphNode; target: GraphNode };
-      const src = l.source;
-      const tgt = l.target;
-      if (src.x == null || src.y == null || tgt.x == null || tgt.y == null) return;
-      const midX = (src.x + tgt.x) / 2;
-      const midY = (src.y + tgt.y) / 2;
-      const fontSize = Math.max(6, 9 / globalScale);
-      ctx.font = `${fontSize}px Sans-Serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = colors.muted;
-      ctx.fillText(l.label ?? '', midX, midY);
-    },
-    [colors.muted],
-  );
+    let cancelled = false;
 
-  const sharedProps = {
-    ref: graphRef,
-    graphData,
-    width: dims.width,
-    height: Math.max(dims.height, 600),
-    nodeId: 'id' as const,
-    nodeVal: 'val' as const,
-    nodeLabel: 'name' as const,
-    nodeColor: 'color' as const,
-    linkLabel: 'label' as const,
-    linkDirectionalArrowLength: 6,
-    linkDirectionalArrowRelPos: 1,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    onNodeClick: (node: any) => onNodeClick(node as GraphNode),
-    onBackgroundClick,
-    onEngineStop: () => {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-      graphRef.current?.zoomToFit(400);
-    },
-  };
+    const mount = async () => {
+      if (graphMode === '2d') {
+        const { default: ForceGraph2D } = await import('force-graph');
+        if (cancelled || !containerRef.current) return;
+
+        const fg = (ForceGraph2D as unknown as () => unknown)();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const g = (fg as any)(containerRef.current)
+          .width(dims.width || 800)
+          .height(Math.max(dims.height, 600))
+          .graphData(graphData)
+          .nodeId('id')
+          .nodeVal('val')
+          .nodeLabel('name')
+          .nodeColor('color')
+          .linkLabel('label')
+          .linkDirectionalArrowLength(6)
+          .linkDirectionalArrowRelPos(1)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .onNodeClick((node: any) => onNodeClickRef.current(node as GraphNode))
+          .onBackgroundClick(() => onBackgroundClickRef.current())
+          .onEngineStop(() => {
+            if (!cancelled) g.zoomToFit(400);
+          });
+
+        graphInstanceRef.current = g;
+        onRegisterFitViewRef.current(() => g.zoomToFit(400));
+      } else {
+        const { default: ForceGraph3D } = await import('3d-force-graph');
+        if (cancelled || !containerRef.current) return;
+
+        const fg = (ForceGraph3D as unknown as () => unknown)();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const g = (fg as any)(containerRef.current)
+          .width(dims.width || 800)
+          .height(Math.max(dims.height, 600))
+          .graphData(graphData)
+          .nodeId('id')
+          .nodeVal('val')
+          .nodeLabel('name')
+          .nodeColor('color')
+          .linkLabel('label')
+          .linkDirectionalArrowLength(6)
+          .linkDirectionalArrowRelPos(1)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .onNodeClick((node: any) => onNodeClickRef.current(node as GraphNode))
+          .onBackgroundClick(() => onBackgroundClickRef.current())
+          .onEngineStop(() => {
+            if (!cancelled) g.zoomToFit(400);
+          });
+
+        graphInstanceRef.current = g;
+        onRegisterFitViewRef.current(() => g.zoomToFit(400));
+      }
+    };
+
+    void mount();
+
+    return () => {
+      cancelled = true;
+      if (graphInstanceRef.current?._destructor) {
+        graphInstanceRef.current._destructor();
+      }
+      if (containerRef.current) containerRef.current.innerHTML = '';
+      graphInstanceRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graphMode]);
+
+  // Update graphData on the live instance without remounting
+  useEffect(() => {
+    if (graphInstanceRef.current) {
+      graphInstanceRef.current.graphData(graphData);
+    }
+  }, [graphData]);
+
+  // Update canvas dimensions on resize without remounting
+  useEffect(() => {
+    if (graphInstanceRef.current) {
+      graphInstanceRef.current
+        .width(dims.width || 800)
+        .height(Math.max(dims.height, 600));
+    }
+  }, [dims]);
 
   return (
-    <div ref={containerRef} style={{ width: '100%', minHeight: 600, height: '100%' }}>
-      {graphMode === '2d' ? (
-        <ForceGraph2D
-          {...sharedProps}
-          nodeCanvasObject={nodeCanvasObject}
-          nodeCanvasObjectMode={() => 'replace'}
-          linkCanvasObject={linkCanvasObject}
-          linkCanvasObjectMode={() => 'after'}
-        />
-      ) : (
-        <ForceGraph3D
-          {...sharedProps}
-        />
-      )}
-    </div>
+    <div
+      ref={containerRef}
+      style={{ width: '100%', minHeight: 600, height: '100%' }}
+      aria-label="Force graph canvas"
+    />
   );
 }

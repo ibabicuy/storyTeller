@@ -14,7 +14,7 @@ import type { GraphNode, GraphLink } from './project-graph-canvas';
 import { ProjectGraphEventCard } from './project-graph-event-card';
 import { ProjectCharacterDetail } from './project-character-detail';
 
-// SSR guard: react-force-graph accesses window/canvas on module import.
+// SSR guard: force-graph / 3d-force-graph access window/canvas on module import.
 // MUST be called at top level of this 'use client' file — not inside a component.
 const ProjectGraphCanvas = dynamic(
   () => import('./project-graph-canvas').then((m) => ({ default: m.ProjectGraphCanvas })),

@@ -9,10 +9,12 @@
     "test": "playwright test"
   },
   "dependencies": {
+    "3d-force-graph": "^1.80.0",
     "@base-ui/react": "^1.4.0",
     "@tailwindcss/postcss": "^4.2.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "force-graph": "^1.51.4",
     "lucide-react": "^1.8.0",
     "motion": "^12.38.0",
     "next": "16.1.0",

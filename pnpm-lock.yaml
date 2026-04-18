@@ -10,6 +10,9 @@ importers:
 
   apps/web:
     dependencies:
+      3d-force-graph:
+        specifier: ^1.80.0
+        version: 1.80.0
       '@base-ui/react':
         specifier: ^1.4.0
         version: 1.4.0(@date-fns/tz@1.4.1)(@types/react@19.2.2)(date-fns@4.1.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
@@ -22,6 +25,9 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      force-graph:
+        specifier: ^1.51.4
+        version: 1.51.4
       lucide-react:
         specifier: ^1.8.0
         version: 1.8.0(react@19.2.0)
