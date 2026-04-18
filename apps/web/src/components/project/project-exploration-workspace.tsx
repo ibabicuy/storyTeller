@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Clock, Network, Users } from "lucide-react";
+import { Clock, Network, Share2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -31,11 +31,13 @@ import { ProjectEvidenceDrawer } from "./project-evidence-drawer";
 import { ProjectExplorationFilters } from "./project-exploration-filters";
 import { ProjectRelationshipsView } from "./project-relationships-view";
 import { ProjectTimelineView } from "./project-timeline-view";
+import { ProjectGraphView } from "./project-graph-view";
 
-type ExplorationView = "characters" | "timeline" | "relationships";
+type ExplorationView = "characters" | "timeline" | "relationships" | "graph";
 
 type ProjectExplorationWorkspaceProps = {
   projectId: string;
+  refreshKey?: number;
 };
 
 /**
@@ -65,7 +67,7 @@ type ProjectExplorationWorkspaceProps = {
  * NOTE: All legacy CSS classes (`.panel`, `.pill`, `.card-link`,
  * `.exploration-*`) have been migrated to Tailwind utilities as of Slice 6.
  */
-export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWorkspaceProps) {
+export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: ProjectExplorationWorkspaceProps) {
   const [view, setView] = useState<ExplorationView>("characters");
   const [filters, setFilters] = useState<ExplorationQueryParams>({});
   const [characterList, setCharacterList] = useState<ExplorationCharacterListResponse | null>(null);
@@ -114,7 +116,7 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
     return () => {
       active = false;
     };
-  }, [filters, projectId]);
+  }, [filters, projectId, refreshKey]);
 
   useEffect(() => {
     if (!selectedCharacterId) {
@@ -180,6 +182,21 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
     setView(nextView);
     // Phase 6 Interaction Contract: per-tab nav history resets on tab switch.
     setNavigationHistory([]);
+    // Reset shared drawer state so switching to Relationships doesn't leak
+    // the last character's evidence into the relationship evidence panel.
+    if (nextView === "relationships") {
+      setDrawerEvidence([]);
+      setDrawerTitle("Relationship evidence");
+      setDrawerEmptyMessage("Select a relationship to see its supporting evidence.");
+      setSelectedRelationshipId(null);
+    } else if (nextView === "characters") {
+      setDrawerTitle("Character evidence");
+      setDrawerEmptyMessage("No character evidence is available for the current selection.");
+    } else if (nextView === "graph") {
+      setDrawerEvidence([]);
+      setDrawerTitle("Graph");
+      setDrawerEmptyMessage("");
+    }
   };
 
   return (
@@ -221,8 +238,8 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
         </section>
       ) : null}
 
-      <Tabs value={view} onValueChange={handleViewChange}>
-        <TabsList className="grid grid-cols-3 w-full">
+      <Tabs value={view} onValueChange={handleViewChange} className="flex-col gap-8 mt-4">
+        <TabsList className="grid grid-cols-4 w-full h-12 p-1 shadow-[var(--shadow-ambient)]">
           <TabsTrigger value="characters">
             <Users className="mr-2 h-4 w-4" />
             Characters
@@ -235,6 +252,10 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
             <Network className="mr-2 h-4 w-4" />
             Relationships
           </TabsTrigger>
+          <TabsTrigger value="graph">
+            <Share2 className="mr-2 h-4 w-4" />
+            Graph
+          </TabsTrigger>
         </TabsList>
 
         <AnimatePresence mode="wait" initial={false}>
@@ -244,6 +265,7 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
             initial="hidden"
             animate="visible"
             exit="exit"
+            className="min-h-[560px]"
           >
             <TabsContent value="characters">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -293,6 +315,7 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
                     setSelectedRelationshipId(relId);
                     const rel = relationshipList?.items.find((r) => r.relationshipId === relId);
                     if (rel) {
+                      setDrawerEvidence(rel.evidence);
                       setDrawerTitle("Relationship evidence");
                       setDrawerEmptyMessage("No supporting evidence is available for this relationship.");
                     }
@@ -305,6 +328,13 @@ export function ProjectExplorationWorkspace({ projectId }: ProjectExplorationWor
                   emptyMessage={drawerEmptyMessage}
                 />
               </div>
+            </TabsContent>
+
+            <TabsContent value="graph">
+              <ProjectGraphView
+                relationshipList={relationshipList}
+                timeline={timeline}
+              />
             </TabsContent>
           </motion.div>
         </AnimatePresence>
