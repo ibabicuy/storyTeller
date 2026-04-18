@@ -70,6 +70,7 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
   const [error, setError] = useState<string | null>(null);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [isRerunning, setIsRerunning] = useState(false);
+  const [explorationRefreshKey, setExplorationRefreshKey] = useState(0);
   const variants = useMotionPreset(heroVariants);
 
   useEffect(() => {
@@ -295,14 +296,21 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
                 <>
                   <Button
                     type="button"
-                    onClick={() => setIsEditingDescription(false)}
+                    disabled={autosave.status === "saving"}
+                    onClick={async () => {
+                      await autosave.save();
+                      setIsEditingDescription(false);
+                    }}
                   >
                     Save description
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setIsEditingDescription(false)}
+                    onClick={() => {
+                      autosave.reset();
+                      setIsEditingDescription(false);
+                    }}
                   >
                     Cancel
                   </Button>
@@ -371,10 +379,10 @@ export function ProjectOverview({ projectId }: ProjectOverviewProps) {
       </motion.div>
 
       <motion.div variants={variants} initial="hidden" animate="visible">
-        <ProjectCurationWorkspace projectId={projectId} />
+        <ProjectCurationWorkspace projectId={projectId} onMutation={() => setExplorationRefreshKey((k) => k + 1)} />
       </motion.div>
       <motion.div variants={variants} initial="hidden" animate="visible">
-        <ProjectExplorationWorkspace projectId={projectId} />
+        <ProjectExplorationWorkspace projectId={projectId} refreshKey={explorationRefreshKey} />
       </motion.div>
     </div>
   );

@@ -73,7 +73,8 @@ export function ProjectCharacterDetail({ detail, navigationHistoryDepth, onBack,
               relationships={detail.relationships}
               onEntityClick={onEntityClick}
               onEvidenceClick={(relationshipId) => {
-                onRelationshipEvidenceClick(relationshipId, detail.evidence);
+                const relationship = detail.relationships.find((item) => item.relationshipId === relationshipId);
+                onRelationshipEvidenceClick(relationshipId, relationship?.evidence ?? []);
               }}
             />
           </div>

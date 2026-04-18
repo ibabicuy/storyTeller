@@ -1,15 +1,9 @@
 "use client";
 
 import { Network } from "lucide-react";
-import { motion } from "motion/react";
 
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useMotionPreset } from "@/lib/motion/use-motion-preset";
-import {
-  listContainerVariants,
-  listItemVariants,
-} from "@/lib/motion/variants";
 
 import type { ExplorationRelationshipItem } from "../../lib/api/contracts";
 import { RelationshipRow } from "@/components/project/relationship-row";
@@ -25,11 +19,8 @@ export function ProjectRelationshipsView({
   items,
   selectedRelationshipId,
   onSelect,
-  onEntityClick,
+  onEntityClick: _onEntityClick,
 }: ProjectRelationshipsViewProps) {
-  const containerVariants = useMotionPreset(listContainerVariants);
-  const itemVariants = useMotionPreset(listItemVariants);
-
   const grouped = new Map<string, ExplorationRelationshipItem[]>();
   for (const item of items) {
     const key = item.sourceCanonicalName;
@@ -56,19 +47,14 @@ export function ProjectRelationshipsView({
   return (
     <Card>
       <ScrollArea className="h-[calc(100vh-240px)]">
-        <motion.ul
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="flex flex-col"
-        >
+        <ul className="flex flex-col">
           {Array.from(grouped.entries()).map(([sourceName, rels]) => (
             <li key={sourceName} className="list-none">
               <h3 className="text-[15px] text-muted-foreground leading-[1.4] px-4 pt-4">
                 {sourceName}
               </h3>
               {rels.map((rel) => (
-                <motion.li key={rel.relationshipId} variants={itemVariants} className="px-4 pb-2 list-none">
+                <li key={rel.relationshipId} className="px-4 pb-2 list-none">
                   <RelationshipRow
                     relationship={rel}
                     isSelected={selectedRelationshipId === rel.relationshipId}
@@ -78,11 +64,11 @@ export function ProjectRelationshipsView({
                       onSelect(relId);
                     }}
                   />
-                </motion.li>
+                </li>
               ))}
             </li>
           ))}
-        </motion.ul>
+        </ul>
       </ScrollArea>
     </Card>
   );

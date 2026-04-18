@@ -5,14 +5,17 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useMotionPreset } from "@/lib/motion/use-motion-preset";
-import {
-  drawerContentVariants,
-  listContainerVariants,
-  listItemVariants,
-} from "@/lib/motion/variants";
 
 import type { CuratedEvidenceItemResponse } from "../../lib/api/contracts";
+
+// Minimal opacity-only crossfade keyed on the selected evidence so switching
+// records inside the same drawer feels responsive but doesn't "blink" when the
+// parent tab already fades in. No translate, no per-item stagger.
+const DRAWER_FADE = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const } },
+  exit: { opacity: 0, transition: { duration: 0.1, ease: [0.22, 1, 0.36, 1] as const } },
+};
 
 type ProjectEvidenceDrawerProps = {
   title: string;
@@ -29,9 +32,6 @@ export function ProjectEvidenceDrawer({
   emptyMessage,
   onClose,
 }: ProjectEvidenceDrawerProps) {
-  const contentVariants = useMotionPreset(drawerContentVariants);
-  const listVariants = useMotionPreset(listContainerVariants);
-  const itemVariants = useMotionPreset(listItemVariants);
   const isEmpty = evidence.length === 0;
   const contentKey = `${title ?? "none"}:${selectedRecordId ?? "none"}`;
 
@@ -53,7 +53,7 @@ export function ProjectEvidenceDrawer({
         <motion.div
           key={contentKey}
           data-drawer-content
-          variants={contentVariants}
+          variants={DRAWER_FADE}
           initial="hidden"
           animate="visible"
           exit="exit"
@@ -68,18 +68,18 @@ export function ProjectEvidenceDrawer({
               </p>
             </div>
           ) : (
-            <motion.ul variants={listVariants} initial="hidden" animate="visible" className="flex flex-col gap-3 list-none p-0">
+            <ul className="flex flex-col gap-3 list-none p-0">
               {evidence.map((ev) => (
-                <motion.li variants={itemVariants} key={ev.evidenceLinkId}>
+                <li key={ev.evidenceLinkId}>
                   <Card className="p-4">
                     <p className="text-[15px] text-muted-foreground leading-[1.4] mb-2">
                       {ev.chapterLabel ?? "Story excerpt"}
                     </p>
                     <p className="text-[16px] leading-[1.5]">{ev.excerptText}</p>
                   </Card>
-                </motion.li>
+                </li>
               ))}
-            </motion.ul>
+            </ul>
           )}
         </motion.div>
       </AnimatePresence>

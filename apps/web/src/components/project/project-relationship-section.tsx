@@ -51,7 +51,7 @@ export function ProjectRelationshipSection({
                     onEntityClick(rel.targetRecordId, rel.targetRecordType);
                   }
                 }}
-                onOpenEvidence={() => onEvidenceClick(rel.relationshipId, [])}
+                onOpenEvidence={() => onEvidenceClick(rel.relationshipId, rel.evidence)}
               />
             </motion.li>
           ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { ProjectOverviewResponse } from "../api/contracts";
 import { autosaveProject } from "../api/projects";
@@ -12,6 +12,10 @@ type UseProjectAutosaveOptions = {
   initialStoryText?: string;
 };
 
+// NOTE: hook name retained for import stability, but behaviour is now
+// explicit-save (no debounced autosave). The parent calls `save()` from
+// a Save button; local state diverges from `savedProject` while dirty
+// and snaps back on Cancel.
 export function useProjectAutosave({ project, initialStoryText = "" }: UseProjectAutosaveOptions) {
   const [description, setDescription] = useState(project?.description ?? "");
   const [storyText, setStoryText] = useState(initialStoryText);
@@ -19,10 +23,7 @@ export function useProjectAutosave({ project, initialStoryText = "" }: UseProjec
   const [savedProject, setSavedProject] = useState<ProjectOverviewResponse | null>(project);
   const projectId = project?.projectId ?? null;
 
-  // Only reset editing state when the user navigates to a different project.
-  // Updating the `project` reference (e.g. after a successful save or during
-  // processing-status polling) must NOT wipe local description/status —
-  // otherwise the "Saved" label is clobbered before the user can see it.
+  // Reset on project switch only.
   useEffect(() => {
     setSavedProject(project);
     setDescription(project?.description ?? "");
@@ -31,8 +32,7 @@ export function useProjectAutosave({ project, initialStoryText = "" }: UseProjec
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
-  // Keep the latest saved project reference in sync when the parent supplies
-  // a refreshed copy of the same project (e.g. from status polling).
+  // Sync refreshed project reference (e.g. status polling) without wiping edits.
   useEffect(() => {
     if (project && project.projectId === savedProject?.projectId) {
       setSavedProject(project);
@@ -40,54 +40,49 @@ export function useProjectAutosave({ project, initialStoryText = "" }: UseProjec
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project]);
 
-  // Auto-collapse "saved" back to "idle" after a short hold so the label
-  // stays visible long enough to read but doesn't linger forever.
+  // Mark dirty when local diverges from saved; drop back to idle when equal.
+  useEffect(() => {
+    if (!project) return;
+    if (status === "saving") return;
+    const baseline = savedProject?.description ?? project.description;
+    const descriptionChanged = description !== baseline;
+    const storyChanged =
+      project.sourceKind === "pasted_text" && storyText !== initialStoryText;
+    const dirty = descriptionChanged || storyChanged;
+    if (dirty && status !== "dirty") {
+      setStatus("dirty");
+    } else if (!dirty && status === "dirty") {
+      setStatus("idle");
+    }
+  }, [description, initialStoryText, project, savedProject, status, storyText]);
+
+  // Auto-collapse "saved" → "idle" after 1.8s so the confirmation is readable.
   useEffect(() => {
     if (status !== "saved") return;
     const t = window.setTimeout(() => setStatus("idle"), 1800);
     return () => window.clearTimeout(t);
   }, [status]);
 
-  const persistChanges = useEffectEvent(async (nextDescription: string, nextStoryText: string) => {
-    if (!project) {
-      return;
-    }
-
+  const save = useCallback(async () => {
+    if (!project) return;
     setStatus("saving");
-
     try {
       const updated = await autosaveProject(project.projectId, {
-        description: nextDescription,
-        storyText: project.sourceKind === "pasted_text" ? nextStoryText : undefined,
+        description,
+        storyText: project.sourceKind === "pasted_text" ? storyText : undefined,
       });
       setSavedProject(updated);
       setStatus("saved");
     } catch {
       setStatus("error");
     }
-  });
+  }, [description, project, storyText]);
 
-  useEffect(() => {
-    if (!project) {
-      return;
-    }
-
-    const hasDescriptionChanged = description !== (savedProject?.description ?? project.description);
-    const hasStoryChanged =
-      project.sourceKind === "pasted_text" && storyText !== initialStoryText;
-
-    if (!hasDescriptionChanged && !hasStoryChanged) {
-      return;
-    }
-
-    setStatus("dirty");
-
-    const timeoutId = window.setTimeout(() => {
-      void persistChanges(description, storyText);
-    }, 700);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [description, initialStoryText, persistChanges, project, savedProject, storyText]);
+  const reset = useCallback(() => {
+    setDescription(savedProject?.description ?? project?.description ?? "");
+    setStoryText(initialStoryText);
+    setStatus("idle");
+  }, [initialStoryText, project, savedProject]);
 
   return {
     description,
@@ -96,5 +91,7 @@ export function useProjectAutosave({ project, initialStoryText = "" }: UseProjec
     setStoryText,
     status,
     savedProject,
+    save,
+    reset,
   };
 }

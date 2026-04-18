@@ -8,10 +8,13 @@ export const panelVariants: Variants = {
   exit: { opacity: 0, y: -4, transition: { duration: DUR.fast, ease: EASE_OUT } },
 };
 
+// Tab crossfade — opacity-only (no translate) so there's no vertical pop,
+// and exit duration matches enter so the AnimatePresence mode="wait" gap
+// is as tight as possible without an empty-frame flash.
 export const tabContentVariants: Variants = {
-  hidden: { opacity: 0, y: 4 },
-  visible: { opacity: 1, y: 0, transition: { duration: DUR.base, ease: EASE_OUT } },
-  exit: { opacity: 0, y: -4, transition: { duration: DUR.fast, ease: EASE_OUT } },
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.18, ease: EASE_OUT } },
+  exit: { opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } },
 };
 
 export const cardSelectVariants: Variants = {

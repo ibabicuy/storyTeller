@@ -204,6 +204,7 @@ export interface ExplorationRelationshipItem {
   relationshipType: string;
   summary?: string | null;
   evidenceCount: number;
+  evidence: CuratedEvidenceItemResponse[];
 }
 
 export interface ExplorationRelationshipListResponse {
