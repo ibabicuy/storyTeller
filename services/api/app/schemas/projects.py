@@ -30,6 +30,13 @@ class CreateProjectTextRequest(CamelModel):
     )
 
 
+class LoadDemoProjectRequest(CamelModel):
+    fixture_key: Literal["obsidian_citadel", "lantern_dossier"] = Field(
+        validation_alias="fixtureKey",
+        serialization_alias="fixtureKey",
+    )
+
+
 class AutosaveProjectRequest(CamelModel):
     description: str
     story_text: str | None = Field(
@@ -461,6 +468,7 @@ class ExplorationRelationshipItem(CamelModel):
     relationship_type: str = Field(validation_alias="relationshipType", serialization_alias="relationshipType")
     summary: str | None = None
     evidence_count: int = Field(validation_alias="evidenceCount", serialization_alias="evidenceCount")
+    evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
 
 
 class ExplorationKnowledgeFact(CamelModel):

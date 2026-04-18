@@ -55,6 +55,13 @@ def list_curated_records(
         )
         .where(NarrativeRecord.project_revision_id == project.active_revision_id)
         .where(NarrativeRecord.record_type.in_(tuple(record_types)))
+        .where(
+            ~select(CuratedRecord.id)
+            .where(CuratedRecord.source_record_id == NarrativeRecord.id)
+            .where(CuratedRecord.status == "merged")
+            .correlate(NarrativeRecord)
+            .exists()
+        )
         .order_by(NarrativeRecord.canonical_name.asc(), NarrativeRecord.created_at.asc())
     )
     records = list(session.scalars(statement))
@@ -206,6 +213,13 @@ def merge_curated_characters(
     if winner is None or loser is None or winner.id == loser.id:
         raise ValueError("Merge target not found for project.")
 
+    # Idempotency guard: if loser is already merged (e.g. from a previous
+    # attempt that 500'd before the list filter was in place), skip the
+    # duplicate status update and return the winner as-is.
+    if loser.status == "merged":
+        session.refresh(winner)
+        return winner
+
     winner_aliases = _string_list(winner.attributes_json.get("aliases"))
     loser_aliases = _string_list(loser.attributes_json.get("aliases"))
     winner_roles = _string_list(winner.attributes_json.get("roles"))
@@ -216,9 +230,11 @@ def merge_curated_characters(
         source_record_id=winner.source_record_id,
     )
 
+    # Auto-alias: add the loser's canonical name (and its own aliases) to the winner
+    # so future story extractions and existing relationship references resolve correctly.
     winner.attributes_json = {
         **winner.attributes_json,
-        "aliases": _dedupe_strings(winner_aliases + loser_aliases),
+        "aliases": _dedupe_strings(winner_aliases + loser_aliases + [loser.canonical_name]),
         "roles": _dedupe_strings(winner_roles + loser_roles),
         "relationships": merged_relationships,
     }
@@ -346,6 +362,7 @@ def _resolve_character_curated_record(
     project_id: UUID,
     record_id: UUID,
 ) -> CuratedRecord | None:
+    # First: look for an active curated record by curated-record ID.
     active = session.scalar(
         select(CuratedRecord)
         .where(CuratedRecord.project_id == project_id)
@@ -355,6 +372,17 @@ def _resolve_character_curated_record(
     )
     if active is not None:
         return active
+
+    # Second: look for any existing curated record (including already-merged)
+    # so callers can detect the current state without triggering a re-upsert.
+    existing = session.scalar(
+        select(CuratedRecord)
+        .where(CuratedRecord.project_id == project_id)
+        .where(CuratedRecord.record_type == "character")
+        .where(CuratedRecord.id == record_id)
+    )
+    if existing is not None:
+        return existing
 
     source = session.scalar(
         select(NarrativeRecord)
@@ -392,11 +420,11 @@ def _normalize_attributes(
     return normalized
 
 
-def _relationship_list(value: object, source_record_id: UUID) -> list[dict[str, str]]:
+def _relationship_list(value: object, source_record_id: UUID) -> list[dict[str, object]]:
     if not isinstance(value, list):
         return []
 
-    normalized: list[dict[str, str]] = []
+    normalized: list[dict[str, object]] = []
     for index, item in enumerate(value):
         if not isinstance(item, dict):
             continue
@@ -412,6 +440,7 @@ def _relationship_list(value: object, source_record_id: UUID) -> list[dict[str, 
             or "related"
         ).strip()
         summary = str(item.get("summary") or "").strip()
+        evidence_excerpts = _string_list(item.get("evidenceExcerpts") or item.get("evidence"))
         identifier = str(
             item.get("id")
             or uuid5(
@@ -425,6 +454,7 @@ def _relationship_list(value: object, source_record_id: UUID) -> list[dict[str, 
                 "targetName": target_name,
                 "relationshipType": relationship_type,
                 "summary": summary,
+                "evidenceExcerpts": evidence_excerpts,
             }
         )
     return normalized
@@ -435,8 +465,8 @@ def _merge_relationship_lists(
     loser: object,
     *,
     source_record_id: UUID,
-) -> list[dict[str, str]]:
-    merged: list[dict[str, str]] = []
+) -> list[dict[str, object]]:
+    merged: list[dict[str, object]] = []
     seen: set[tuple[str, str, str]] = set()
     for item in _relationship_list(winner, source_record_id) + _relationship_list(loser, source_record_id):
         key = (item["targetName"], item["relationshipType"], item["summary"])

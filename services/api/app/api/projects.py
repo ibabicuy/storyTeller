@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db_session
+from app.demo_projects import create_demo_project
 from app.repositories.processing_runs import enqueue_processing_run, get_project_with_runs
 from app.repositories.projects import (
     CreateProjectInput,
@@ -32,6 +33,7 @@ from app.schemas.projects import (
     ExplorationRelationshipListResponse,
     ExplorationSearchResponse,
     ExplorationTimelineResponse,
+    LoadDemoProjectRequest,
     NarrativeRecordListItemResponse,
     ProjectCreateResponse,
     ProcessingStatusResponse,
@@ -153,6 +155,15 @@ async def create_project_upload_endpoint(
     session: Session = Depends(get_session),
 ):
     return await _create_upload_project(request, session)
+
+
+@router.post("/load-demo", status_code=status.HTTP_202_ACCEPTED, response_model=ProjectCreateResponse)
+def load_demo_project_endpoint(
+    payload: LoadDemoProjectRequest,
+    session: Session = Depends(get_session),
+):
+    project = create_demo_project(session, payload.fixture_key)
+    return build_project_create_response(project).model_dump(by_alias=True)
 
 
 @router.get("/{project_id}/processing-status", response_model=ProcessingStatusResponse)

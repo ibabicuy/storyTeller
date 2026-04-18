@@ -227,7 +227,7 @@ def list_project_exploration_relationships(
     for view in filtered:
         if view.record_type == "character":
             items.extend(_build_relationship_items(view, all_views))
-    return items, filters
+    return _deduplicate_relationships(items), filters
 
 
 def list_project_exploration_relationships_response(
@@ -448,14 +448,21 @@ def _normalize_query_value(value: str | None) -> str | None:
 def _resolve_target_record_id(
     views: list[CuratedRecordView],
     target_name: str,
-) -> tuple[str, str] | None:
+) -> tuple[str, str, str] | None:
+    """Return (record_id, record_type, canonical_name) for the matching view, or None.
+
+    Matches by canonical name first, then by aliases. When a match is found via
+    an alias (e.g. "Archivist Mirelle" is now an alias of "Mirelle Vale" after
+    merging), the winner's canonical name is returned so relationship displays
+    automatically update to the current canonical form.
+    """
     target_lower = target_name.lower()
     for view in views:
         if view.canonical_name.lower() == target_lower:
-            return str(view.record_id), view.record_type
+            return str(view.record_id), view.record_type, view.canonical_name
         aliases = _string_list(view.attributes.get("aliases"))
         if any(alias.lower() == target_lower for alias in aliases):
-            return str(view.record_id), view.record_type
+            return str(view.record_id), view.record_type, view.canonical_name
     return None
 
 
@@ -479,6 +486,8 @@ def _build_relationship_items(
         resolved = _resolve_target_record_id(all_views, target_name) if target_name else None
         target_record_id = resolved[0] if resolved else ""
         target_record_type = resolved[1] if resolved else "character"
+        # Use the resolved canonical name so merged aliases display as the winner's name
+        target_canonical_name = resolved[2] if resolved else target_name
 
         items.append(
             ExplorationRelationshipItem(
@@ -487,14 +496,85 @@ def _build_relationship_items(
                 sourceCanonicalName=view.canonical_name,
                 sourceRecordType=view.record_type,
                 targetRecordId=target_record_id,
-                targetCanonicalName=target_name,
+                targetCanonicalName=target_canonical_name,
                 targetRecordType=target_record_type,
                 relationshipType=relationship_type,
                 summary=summary,
-                evidenceCount=len(view.evidence),
+                evidenceCount=len(_relationship_evidence(view, rel)),
+                evidence=[build_exploration_evidence_item(item) for item in _relationship_evidence(view, rel)],
             )
         )
     return items
+
+
+def _relationship_evidence(
+    view: CuratedRecordView,
+    relationship: dict[str, object],
+) -> list[CuratedEvidenceItem]:
+    raw_excerpts = relationship.get("evidenceExcerpts") or relationship.get("evidence")
+    if not isinstance(raw_excerpts, list):
+        return []
+
+    excerpts = {
+        str(item).strip()
+        for item in raw_excerpts
+        if str(item).strip()
+    }
+    if not excerpts:
+        return []
+
+    return [item for item in view.evidence if item.excerpt_text in excerpts]
+
+
+def _share_name_token(name_a: str, name_b: str, min_token_len: int = 3) -> bool:
+    """Return True if name_a and name_b share at least one significant word token."""
+    tokens_a = {t.lower() for t in name_a.split() if len(t) >= min_token_len}
+    tokens_b = {t.lower() for t in name_b.split() if len(t) >= min_token_len}
+    return bool(tokens_a & tokens_b)
+
+
+def _deduplicate_relationships(
+    items: list[ExplorationRelationshipItem],
+) -> list[ExplorationRelationshipItem]:
+    """Remove duplicate relationship items that arise from duplicate-extraction records.
+
+    Two items are considered duplicates when they:
+    1. Resolve to the same target (by record_id or canonical name) with the same type.
+    2. Their source canonical names share at least one significant name token (3+ chars),
+       indicating they are name-variant extractions of the same character.
+
+    When duplicates are found, the item with the most evidence is kept.
+    """
+    if len(items) <= 1:
+        return items
+
+    # Group by (resolved_target_key, relationship_type)
+    groups: dict[tuple[str, str], list[ExplorationRelationshipItem]] = {}
+    for item in items:
+        target_key = item.target_record_id or item.target_canonical_name.lower()
+        group_key = (target_key, item.relationship_type.lower())
+        if group_key not in groups:
+            groups[group_key] = []
+        groups[group_key].append(item)
+
+    result: list[ExplorationRelationshipItem] = []
+    for group in groups.values():
+        if len(group) == 1:
+            result.append(group[0])
+            continue
+
+        # Multiple sources → same target + type. Deduplicate name-variant sources.
+        kept: list[ExplorationRelationshipItem] = []
+        for item in sorted(group, key=lambda x: x.evidence_count, reverse=True):
+            is_dup = any(
+                _share_name_token(item.source_canonical_name, kept_item.source_canonical_name)
+                for kept_item in kept
+            )
+            if not is_dup:
+                kept.append(item)
+        result.extend(kept)
+
+    return result
 
 
 def _build_knowledge_facts(
