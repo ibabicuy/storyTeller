@@ -25,8 +25,12 @@ async function setupSurface(
   surfaceName: string,
 ) {
   if (surfaceName === "exploration-timeline") {
+    // Let the initial data fetch complete before switching tab so the snapshot
+    // captures loaded content rather than the "No events extracted" empty state.
+    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     await page.getByRole("tab", { name: "Timeline" }).click();
   } else if (surfaceName === "exploration-relationships") {
+    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     await page.getByRole("tab", { name: "Relationships" }).click();
   } else if (surfaceName === "character-detail") {
     const cards = page.locator("[data-selected]");
@@ -90,6 +94,9 @@ test.describe("eye-test @phase7-smoke", () => {
       const projectId = await resolveSeedProjectId();
       await page.goto(surface.path(projectId));
       await setupSurface(page, surface.name);
+      // Mirror the visual-snapshot wait so the audit runs on fully-settled content
+      // (not on skeleton/loading states that appear transiently during hydration).
+      await page.waitForTimeout(350);
       const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();

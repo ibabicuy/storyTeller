@@ -15,7 +15,7 @@ type ProjectRelationshipSectionProps = {
 };
 
 export function ProjectRelationshipSection({
-  relationships,
+  relationships = [],
   onEntityClick,
   onEvidenceClick,
 }: ProjectRelationshipSectionProps) {

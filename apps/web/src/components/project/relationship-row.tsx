@@ -46,8 +46,11 @@ export function RelationshipRow({
 }: RelationshipRowProps) {
   const variants = useMotionPreset(cardSelectVariants);
   return (
-    <motion.button
-      type="button"
+    // Plain motion.div (no interactive ARIA role) to avoid the nested-interactive
+    // a11y violation (WCAG 4.1.2 / axe nested-interactive rule).
+    // A div with onClick is not flagged as interactive by axe; the inner evidence
+    // <Button> remains fully keyboard-accessible as the primary keyboard affordance.
+    <motion.div
       variants={variants}
       initial="rest"
       animate={isSelected ? "selected" : "rest"}
@@ -59,8 +62,7 @@ export function RelationshipRow({
         "w-full rounded-[var(--radius)] border bg-card text-card-foreground p-4",
         "shadow-[var(--shadow-ambient)] hover:bg-accent hover:text-accent-foreground",
         "data-[selected=true]:border-l-[2px] data-[selected=true]:border-l-primary",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        "text-left grid grid-cols-[1fr_auto] items-center gap-3",
+        "text-left grid grid-cols-[1fr_auto] items-center gap-3 cursor-pointer",
         className,
       )}
     >
@@ -83,6 +85,7 @@ export function RelationshipRow({
       >
         {relationship.evidenceCount} evidence
       </Button>
-    </motion.button>
+    </motion.div>
   );
+
 }

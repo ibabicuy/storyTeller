@@ -90,6 +90,7 @@ test("explores characters and timeline with shared search and spoiler controls",
       ],
       sections: [
         { value: "Chapter 2", label: "Chapter 2" },
+        { value: "Chapter 3", label: "Chapter 3" },
         { value: "Chapter 7", label: "Chapter 7" },
       ],
     };
@@ -164,15 +165,19 @@ test("explores characters and timeline with shared search and spoiler controls",
 
   await page.reload();
 
-  await expect(page.getByRole("heading", { name: "Explore the story world" })).toBeVisible();
-  await page.getByLabel("Search the story world").fill("sparrowhawk");
+  await expect(page.getByRole("heading", { name: "Explore the story world" })).toBeVisible({ timeout: 10000 });
+  // Phase 7: Search input is labeled "Search" (not "Search the story world")
+  await page.getByLabel("Search").fill("sparrowhawk");
   await expect(page.getByText("Search hits: 1")).toBeVisible();
-  await page.getByRole("button", { name: "Ged Sparrowhawk" }).click();
+  await page.getByRole("button", { name: /Ged Sparrowhawk/ }).click();
   await expect(page.getByRole("heading", { name: "Ged Sparrowhawk" })).toBeVisible();
-  await expect(page.getByText("Aliases")).toBeVisible();
+  await expect(page.getByText("Aliases", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Timeline" }).click();
-  await page.getByLabel("Spoiler boundary").selectOption("Chapter 3");
+  // Phase 7: tabs use role="tab", not role="button"
+  await page.getByRole("tab", { name: /Timeline/ }).click();
+  // Phase 7: Spoiler boundary is a shadcn Select (custom combobox), not a native <select>
+  await page.getByLabel("Spoiler boundary").click();
+  await page.getByRole("option", { name: /Through Chapter 3/ }).click();
   await expect(page.getByRole("button", { name: /Roke Arrival/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Dragon Parley/ })).toHaveCount(0);
   await page.getByRole("button", { name: /Roke Arrival/ }).click();

@@ -14,7 +14,8 @@ function walk(dir: string, files: string[] = []) {
 }
 
 test("zero hex literals in production tsx/ts (dev/palettes excepted) @phase7-smoke", async () => {
-  const srcRoot = "apps/web/src";
+  // Resolve relative to this test file so it works from any CWD
+  const srcRoot = join(__dirname, "../../src");
   const files = walk(srcRoot).filter(
     (f) => !f.includes("/app/dev/palettes/"),
   );

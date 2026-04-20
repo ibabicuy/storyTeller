@@ -16,7 +16,7 @@ type ProjectKnowledgeSectionProps = {
   knowledgeFacts: ExplorationKnowledgeFact[];
 };
 
-export function ProjectKnowledgeSection({ knowledgeFacts }: ProjectKnowledgeSectionProps) {
+export function ProjectKnowledgeSection({ knowledgeFacts = [] }: ProjectKnowledgeSectionProps) {
   const containerVariants = useMotionPreset(listContainerVariants);
   const itemVariants = useMotionPreset(listItemVariants);
 

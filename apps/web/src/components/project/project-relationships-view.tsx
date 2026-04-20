@@ -53,19 +53,22 @@ export function ProjectRelationshipsView({
               <h3 className="text-[15px] text-muted-foreground leading-[1.4] px-4 pt-4">
                 {sourceName}
               </h3>
-              {rels.map((rel) => (
-                <li key={rel.relationshipId} className="px-4 pb-2 list-none">
-                  <RelationshipRow
-                    relationship={rel}
-                    isSelected={selectedRelationshipId === rel.relationshipId}
-                    onSelect={onSelect}
-                    onOpenEvidence={(relId) => {
-                      // Delegate to parent for drawer population — onEntityClick not used for evidence here
-                      onSelect(relId);
-                    }}
-                  />
-                </li>
-              ))}
+              {/* Inner items must be wrapped in a <ul> — bare <li> inside <li> is a WCAG 1.3.1 violation */}
+              <ul className="flex flex-col">
+                {rels.map((rel) => (
+                  <li key={rel.relationshipId} className="px-4 pb-2 list-none">
+                    <RelationshipRow
+                      relationship={rel}
+                      isSelected={selectedRelationshipId === rel.relationshipId}
+                      onSelect={onSelect}
+                      onOpenEvidence={(relId) => {
+                        // Delegate to parent for drawer population — onEntityClick not used for evidence here
+                        onSelect(relId);
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>

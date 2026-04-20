@@ -104,16 +104,17 @@ export function ProjectGraphView({ relationshipList, timeline }: ProjectGraphVie
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);    // D-07
   const fitViewRef = useRef<(() => void) | null>(null);
 
-  // Resolve CSS colors for canvas rendering at mount (canvas ctx cannot resolve CSS vars)
+  // Resolve CSS colors for canvas rendering at mount (canvas ctx cannot resolve CSS vars).
+  // Fallbacks are HSL strings (no hex literals — enforced by tokens.spec.ts).
   const [resolvedColors, setResolvedColors] = useState({
-    primary: '#9C5238',
-    secondary: '#d97706',
+    primary: 'hsl(22 64% 42%)',
+    secondary: 'hsl(38 92% 50%)',
   });
   useEffect(() => {
     const style = getComputedStyle(document.documentElement);
     setResolvedColors({
-      primary: style.getPropertyValue('--primary').trim() || '#9C5238',
-      secondary: style.getPropertyValue('--secondary').trim() || '#d97706',
+      primary: style.getPropertyValue('--primary').trim() || 'hsl(22 64% 42%)',
+      secondary: style.getPropertyValue('--secondary').trim() || 'hsl(38 92% 50%)',
     });
   }, []);
 
