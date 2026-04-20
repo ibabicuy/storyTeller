@@ -710,27 +710,31 @@ def downgrade() -> None:
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **`PGVectorStore.from_params()` vs direct constructor for `connection_string`**
    - What we know: Official docs show `from_params(database=, host=, ...)` with individual components AND `connection_string=` as parameter. The exact parameter name for passing a full DSN needs verification.
    - What's unclear: Does `from_params(connection_string=...)` work, or must you parse the DSN into components?
    - Recommendation: At implementation time, `pip show llama-index-vector-stores-postgres` and inspect `PGVectorStore.from_params()` signature. Fallback: use `make_url()` from SQLAlchemy to parse and pass individual params.
+   - **RESOLVED:** Plan 09-02 Task 2 uses `PGVectorStore.from_params(connection_string=db_url, ...)` directly. The `connection_string` keyword argument is confirmed in the action block for `_build_vector_store()`. If the installed package does not accept it, the executor falls back to parsing via SQLAlchemy `make_url()`.
 
 2. **Per-revision table cleanup on re-ingestion**
    - What we know: D-03 says old `story_chunk` rows are deleted. With per-revision table naming, the "rows" are entire tables.
    - What's unclear: Should `complete_run()` drop the old revision's table (`DROP TABLE IF EXISTS data_story_chunk_<old_rev_id>`)? Or keep tables and mark old revision inactive?
    - Recommendation: Drop the old table using raw SQL in `complete_run()` cleanup step. This satisfies INDEX-03 (no orphaned embeddings). Add `op.execute(f"DROP TABLE IF EXISTS data_story_chunk_{old_rev_id}")` in the pipeline completion step.
+   - **RESOLVED:** Plan 09-02 Task 3 implements `drop_revision_index()` in `service.py` using `DROP TABLE IF EXISTS "data_story_chunk_{uuid_underscored}" CASCADE` via SQLAlchemy. Called from `execute_processing_run()` after `complete_run()` promotes the new revision.
 
 3. **`Settings.llm = None` behavior across LlamaIndex 0.14**
    - What we know: Setting `Settings.llm = None` is documented; avoids OpenAI instantiation.
    - What's unclear: Does `VectorStoreIndex` construction call any LLM method if `llm=None`?
    - Recommendation: Set `Settings.llm = None` early in the indexing service module. If issues arise, use `MockLLM` from `llama_index.core.llms`.
+   - **RESOLVED:** Plan 09-02 Task 1 sets `Settings.llm = None` at module load time in `chunker.py` (executed on first import). This propagates into `service.py` via `from app.services.indexing.chunker import chunk_story_text`. Only `index.as_retriever()` is used — no `as_query_engine()` calls that would require an LLM.
 
 4. **Ollama extraction model name in docker-compose entrypoint**
    - What we know: The `qwen2.5:32b` extraction model name is from Phase 3's `ExtractionConfig` default. The entrypoint sidecar must pull it.
    - What's unclear: Is `qwen2.5:32b` still the configured extraction model, or has it been changed?
    - Recommendation: Read the current `STORYTELLER_EXTRACTION_MODEL` env default from `config.py` before writing the docker-compose entrypoint. The extraction model name should match exactly.
+   - **RESOLVED:** Plan 09-01 Task 4 confirms `qwen2.5:32b` is the extraction model (from `ExtractionConfig` default in `services/api/app/services/extraction/config.py`). The `ollama-pull` sidecar in `docker-compose.yml` pulls both `nomic-embed-text` and `qwen2.5:32b`.
 
 ---
 
