@@ -17,11 +17,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Reviewable Extraction** - Produce structured characters, events, locations, and organizations as reviewable narrative records.
 - [x] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
 - [ ] **Phase 5: Exploration UI** - Ship the main character, timeline, evidence, search, filter, and spoiler-aware exploration surfaces.
-- [x] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
-- [x] **Phase 7: UI Polish & Interactivity** - Elevate the visual quality, animation, and interactive feel of all existing surfaces into a cohesive, production-grade design.
-- [x] **Phase 8: Graph Visualization** - Add 2D and 3D interactive graph views for character relationships and event timelines, Obsidian-style canvas navigation.
-- [ ] **Phase 9: Story Indexing with LlamaIndex** - Index canonical story text with LlamaIndex to provide a reusable retrieval interface (chunks, embeddings, semantic search) that downstream extraction and agents can consume.
-- [ ] **Phase 10: Prompt Engineering & Experimentation** - Integrate LangChain agents on top of the LlamaIndex retrieval interface and use LangSmith to track prompt experiments, enabling measurable iteration on extraction quality.
+- [ ] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
+- [ ] **Phase 7: UI Polish & Interactivity** - Elevate the visual quality, animation, and interactive feel of all existing surfaces into a cohesive, production-grade design.
+- [ ] **Phase 8: Graph Visualization** - Add 2D and 3D interactive graph views for character relationships and event timelines, Obsidian-style canvas navigation.
 
 ## Phase Details
 
@@ -113,10 +111,7 @@ Plans:
   1. User can navigate from a character to related events and relationships without losing project context.
   2. User can inspect extracted relationships and the narrative evidence supporting each relationship.
   3. User can view the extracted knowledge state for a character within the supported v1 scope.
-**Plans**: 2 plans
-Plans:
-- [x] 06-01-PLAN.md — Extend backend API with structured relationship list endpoint, knowledge facts assembly, and TypeScript contracts.
-- [x] 06-02-PLAN.md — Build frontend Relationships tab, character detail relationship/knowledge sections, and cross-entity navigation with back history.
+**Plans**: TBD
 **UI hint**: yes
 
 ### Phase 7: UI Polish & Interactivity
@@ -127,14 +122,7 @@ Plans:
   1. Character atlas, timeline, relationships tab, curation workspace, and evidence drawer share a consistent, intentional visual language (typography, color, spacing, elevation).
   2. Interactive transitions — panel opens, card selections, drawer animations, tab switches — use smooth micro-animations that reinforce spatial context.
   3. The product feels cohesive and production-grade across all views, with no jarring style inconsistencies between phases.
-**Plans**: 6 plans
-Plans:
-- [x] 07-01-PLAN.md — Foundations: install Tailwind v4 + shadcn + Motion + Palette B active, ship /dev/palettes preview, add motion tokens/variants, create Wave 0 smoke + seed resolver.
-- [x] 07-02-PLAN.md — Migrate app shell + ProjectOverview + light-pass home/create-form/source-input-panel to shadcn primitives + Palette B tokens; delete `.shell*`, `.panel`, `.button`, `.field`, `.meta-grid`, `.status` from globals.css.
-- [ ] 07-03-PLAN.md — Exploration workspace: install Tabs/ScrollArea/Select, extract shared RelationshipRow, migrate tab shell to controlled shadcn Tabs + AnimatePresence crossfade, upgrade motion + reduced-motion smoke.
-- [ ] 07-04-PLAN.md — Exploration bodies: migrate Atlas + Timeline + Relationships view + Character Detail + Knowledge Section + Evidence Drawer (Card + Motion, NOT Sheet) + filters + spoiler boundary + back button; add detail/drawer/cohesion smoke.
-- [ ] 07-05-PLAN.md — Curation workspace: install Dialog/AlertDialog/Tooltip/Skeleton, migrate record list + detail editor + relationship section + Merge Dialog (shadcn Dialog, destructive Confirm); delete all `.curation-*` rules.
-- [ ] 07-06-PLAN.md — Consistency sweep: final globals.css legacy deletion, visual-snapshot eye-test for 10 surfaces + axe-core a11y audit, full cohesion journey test, supersede 06-UI-SPEC.md, finalize 07-VALIDATION.md (nyquist_compliant: true).
+**Plans**: TBD
 **UI hint**: yes
 
 ### Phase 8: Graph Visualization
@@ -146,42 +134,13 @@ Plans:
   2. User can switch to a 3D graph mode for both the character relationship graph and the event timeline graph.
   3. Clicking a node in the graph opens the entity's detail panel without leaving the graph view — navigation stays in context.
   4. The graph respects shared search, filter, and spoiler-boundary state from the rest of the exploration workspace.
-**Plans**: 3 plans
-Plans:
-- [x] 08-01-PLAN.md — Install react-force-graph and create Playwright test stubs for GRAPH-01 through GRAPH-04.
-- [ ] 08-02-PLAN.md — Implement ProjectGraphCanvas (SSR-safe renderer), ProjectGraphView (tab owner + toggles + side panel), ProjectGraphEventCard, and integrate Graph tab into workspace.
-- [ ] 08-03-PLAN.md — Phase gate: full automated test run, build confirmation, manual 3D visual verification, and validation sign-off.
-**UI hint**: yes
-
-### Phase 9: Story Indexing with LlamaIndex
-**Goal**: Canonical story text is indexed with LlamaIndex and exposed through a reusable retrieval interface so downstream extraction, agents, and exploration features can query the story semantically instead of re-reading raw text.
-**Depends on**: Phase 3
-**Requirements**: INDEX-01, INDEX-02, INDEX-03
-**Success Criteria** (what must be TRUE):
-  1. Story text is chunked, embedded, and persisted to a LlamaIndex-backed store per project revision.
-  2. Backend exposes a retrieval interface (semantic search + chunk fetch) that other services can call to pull relevant story passages for a query.
-  3. Re-ingestion re-indexes the story and invalidates the previous index without leaving orphaned embeddings.
-**Plans**: 4 plans
-Plans:
-- [ ] 09-01-PLAN.md — Foundation: llama-index packages + pgvector/pgvector:pg18 image + Ollama docker-compose service + EmbeddingConfig/Provider layer + Alembic migration 0002 + Wave 0 test stubs.
-- [ ] 09-02-PLAN.md — Indexing core: chunker.py (SentenceSplitter + section labels) + service.py (index_story, retrieve_context_for_extraction, drop_revision_index) + extend ingestion pipeline with indexing stage + fallback logic.
-- [ ] 09-03-PLAN.md — Retrieval API: POST /api/projects/{id}/retrieval/search endpoint with DoS mitigations + register router + fill in retrieval test stubs.
-- [ ] 09-04-PLAN.md — Validation gate: full pytest suite green + [BLOCKING] Alembic migration applied + docker-compose verification + VALIDATION.md sign-off.
-
-### Phase 10: Prompt Engineering & Experimentation
-**Goal**: Replace ad-hoc prompt strings with a LangChain-based extraction pipeline that consumes the Phase 9 LlamaIndex retrieval interface, and use LangSmith to track prompt experiments — enabling measurable iteration on extraction quality.
-**Depends on**: Phase 9
-**Requirements**: PROMPT-01, PROMPT-02, PROMPT-03
-**Success Criteria** (what must be TRUE):
-  1. Extraction uses a LangChain chain (prompt template + output parser) that retrieves story context through the LlamaIndex interface instead of raw string concatenation.
-  2. Prompt variants can be defined, run against a test corpus, and compared via LangSmith tracing or a local evaluation harness.
-  3. Extraction accuracy (measured by validation pass rate and record completeness) improves over the baseline prompt through at least one tracked experiment iteration.
 **Plans**: TBD
+**UI hint**: yes
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -190,8 +149,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 3. Reviewable Extraction | 3/3 | Complete | 2026-04-11 |
 | 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
 | 5. Exploration UI | 4/4 | Executed | - |
-| 6. Relationship & Knowledge Views | 2/2 | Complete | 2026-04-15 |
-| 7. UI Polish & Interactivity | 0/6 | Not started | - |
-| 8. Graph Visualization | 1/3 | In Progress|  |
-| 9. Story Indexing with LlamaIndex | 0/4 | Not started | - |
-| 10. Prompt Engineering & Experimentation | 0/TBD | Not started | - |
+| 6. Relationship & Knowledge Views | 0/TBD | Not started | - |
+| 7. UI Polish & Interactivity | 0/TBD | Not started | - |
+| 8. Graph Visualization | 0/TBD | Not started | - |

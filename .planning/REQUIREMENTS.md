@@ -26,7 +26,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **CHAR-01**: User can view a character page with name, aliases, summary, related entities, and source evidence.
 - [ ] **CHAR-02**: User can browse a visual character view showing extracted characters for the story.
-- [x] **CHAR-03**: User can navigate from a character to related events and relationships.
+- [ ] **CHAR-03**: User can navigate from a character to related events and relationships.
 
 ### Timeline and Events
 
@@ -37,15 +37,15 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Relationships and Knowledge
 
-- [x] **REL-01**: User can view extracted relationships between characters and other story entities.
-- [x] **REL-02**: User can inspect what narrative evidence supports an extracted relationship.
-- [x] **KNOW-01**: User can view the extracted knowledge state for a character within the scope supported by v1 extraction.
+- [ ] **REL-01**: User can view extracted relationships between characters and other story entities.
+- [ ] **REL-02**: User can inspect what narrative evidence supports an extracted relationship.
+- [ ] **KNOW-01**: User can view the extracted knowledge state for a character within the scope supported by v1 extraction.
 
 ### Exploration
 
 - [ ] **EXP-01**: User can search across extracted characters, events, locations, organizations, and aliases within a project.
 - [ ] **EXP-02**: User can filter exploration views to narrow results to a relevant subset of the story.
-- [x] **EXP-03**: User can navigate between connected characters, events, and relationships without losing project context.
+- [ ] **EXP-03**: User can navigate between connected characters, events, and relationships without losing project context.
 - [ ] **EXP-04**: User can limit exploration to a selected chapter, episode, or equivalent story progress boundary to avoid spoilers.
 
 ### Manual Curation
@@ -58,9 +58,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Visual & Interaction Quality
 
-- [x] **UI-01**: All exploration and curation surfaces share a consistent visual language — typography, color, spacing, and elevation are intentional and cohesive.
-- [x] **UI-02**: Interactive transitions (panel opens, card selections, drawer animations, tab switches) use smooth micro-animations that reinforce spatial context.
-- [x] **UI-03**: The product feels production-grade across all views with no jarring style inconsistencies between phases.
+- [ ] **UI-01**: All exploration and curation surfaces share a consistent visual language — typography, color, spacing, and elevation are intentional and cohesive.
+- [ ] **UI-02**: Interactive transitions (panel opens, card selections, drawer animations, tab switches) use smooth micro-animations that reinforce spatial context.
+- [ ] **UI-03**: The product feels production-grade across all views with no jarring style inconsistencies between phases.
 
 ### Graph Visualization
 
@@ -68,18 +68,6 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **GRAPH-02**: User can switch between 2D and 3D graph modes for the character relationship graph and the event timeline graph.
 - [ ] **GRAPH-03**: Clicking a node in the graph opens the entity detail panel without leaving the graph view.
 - [ ] **GRAPH-04**: The graph respects shared search, filter, and spoiler-boundary state from the rest of the exploration workspace.
-
-### Story Indexing
-
-- [ ] **INDEX-01**: Story text is chunked, embedded, and persisted to a LlamaIndex-backed store per project revision.
-- [ ] **INDEX-02**: Backend exposes a retrieval interface (semantic search + chunk fetch) that other services can call to pull relevant story passages for a query.
-- [ ] **INDEX-03**: Re-ingestion re-indexes the story and invalidates the previous index without leaving orphaned embeddings.
-
-### Prompt Engineering & Experimentation
-
-- [ ] **PROMPT-01**: Extraction uses a LangChain chain (prompt template + output parser) that retrieves story context through the LlamaIndex interface instead of raw string concatenation.
-- [ ] **PROMPT-02**: Prompt variants can be defined, run against a test corpus, and compared via LangSmith tracing or a local evaluation harness.
-- [ ] **PROMPT-03**: Extraction accuracy improves over the baseline prompt through at least one tracked experiment iteration.
 
 ## v2 Requirements
 
@@ -132,35 +120,29 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EXTRACT-05 | Phase 1 | Pending |
 | CHAR-01 | Phase 5 | Pending |
 | CHAR-02 | Phase 5 | Pending |
-| CHAR-03 | Phase 6 | Complete |
+| CHAR-03 | Phase 6 | Pending |
 | TIME-01 | Phase 5 | Pending |
 | TIME-02 | Phase 5 | Pending |
 | TIME-03 | Phase 5 | Pending |
 | TIME-04 | Phase 5 | Pending |
-| REL-01 | Phase 6 | Complete |
-| REL-02 | Phase 6 | Complete |
-| KNOW-01 | Phase 6 | Complete |
+| REL-01 | Phase 6 | Pending |
+| REL-02 | Phase 6 | Pending |
+| KNOW-01 | Phase 6 | Pending |
 | EXP-01 | Phase 5 | Pending |
 | EXP-02 | Phase 5 | Pending |
-| EXP-03 | Phase 6 | Complete |
+| EXP-03 | Phase 6 | Pending |
 | EXP-04 | Phase 5 | Pending |
 | CURATE-01 | Phase 4 | Complete |
 | CURATE-02 | Phase 4 | Complete |
 | CURATE-03 | Phase 4 | Complete |
 | CURATE-04 | Phase 4 | Complete |
 | CURATE-05 | Phase 4 | Complete |
-| INDEX-01 | Phase 9 | Pending |
-| INDEX-02 | Phase 9 | Pending |
-| INDEX-03 | Phase 9 | Pending |
-| PROMPT-01 | Phase 10 | Pending |
-| PROMPT-02 | Phase 10 | Pending |
-| PROMPT-03 | Phase 10 | Pending |
 
 **Coverage:**
-- v1 requirements: 34 total
-- Mapped to phases: 34
+- v1 requirements: 28 total
+- Mapped to phases: 28
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-09*
-*Last updated: 2026-04-14 after Phase 9 (LlamaIndex) + Phase 10 (LangChain) split*
+*Last updated: 2026-04-11 after Phase 04 completion*

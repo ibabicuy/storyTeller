@@ -14,29 +14,7 @@ test("edits a character and confirms a destructive merge flow from the curation 
   const projectUrl = new URL(page.url());
   const projectId = projectUrl.pathname.split("/").pop();
 
-  let characterDetail: {
-    recordId: string;
-    sourceRecordId: string;
-    recordType: string;
-    canonicalName: string;
-    summary: string;
-    attributes: Record<string, unknown>;
-    evidenceCount: number;
-    isCanonical: boolean;
-    status: string;
-    mergedIntoId: string | null;
-    evidence: Array<{
-      evidenceLinkId: string;
-      sourceSpanId: string;
-      sourceDocumentId: string;
-      relationshipType: string;
-      startOffset: number;
-      endOffset: number;
-      excerptText: string;
-      chapterLabel: string | null;
-      pageNumber: number | null;
-    }>;
-  } = {
+  let characterDetail = {
     recordId: "curated-tenar",
     sourceRecordId: "source-tenar",
     recordType: "character",
@@ -183,26 +161,17 @@ test("edits a character and confirms a destructive merge flow from the curation 
   await page.reload();
 
   await expect(page.getByRole("heading", { name: "Review and correct extracted story records" })).toBeVisible();
-  // Phase 7: RecordCombobox auto-selects characters[0] (Tenar) — no button click needed.
-  // Wait for the detail panel (data-curation-detail) and the Canonical name field to populate.
-  await expect(page.locator("[data-curation-detail]")).toBeVisible({ timeout: 5000 });
+  await page.getByRole("button", { name: "Tenar" }).click();
   await expect(page.getByLabel("Canonical name")).toHaveValue("Tenar");
 
   await page.getByLabel("Canonical name").fill("Tenar of Atuan");
-  // Phase 7: autosave debounces 700ms then shows a "Saved" badge (not "save state: saved")
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText("save state: saved")).toBeVisible();
 
-  // Phase 7: Merge trigger button is labeled "Merge" (not "Merge duplicate").
-  await page.getByRole("button", { name: /^Merge/ }).click();
-  // Phase 7: Merge dialog is identified by data-merge-dialog attribute.
-  const mergeDialog = page.locator("[data-merge-dialog]");
-  await expect(mergeDialog).toBeVisible();
-  // Phase 7: Targets are rendered as button[role="option"] in a listbox (not a native <select>).
-  await mergeDialog.locator('button[role="option"]').filter({ hasText: "Arha" }).click();
-  // Confirm button text is "Merge into Arha" (dynamic based on selected target).
-  await mergeDialog.getByRole("button", { name: /^Merge/ }).last().click();
+  await page.getByRole("button", { name: "Merge duplicate" }).click();
+  await expect(page.getByLabel("Merge duplicate characters")).toBeVisible();
+  await page.getByLabel("Duplicate to merge into this record").selectOption("curated-arha");
+  await page.getByRole("button", { name: "Confirm merge" }).click();
 
-  // After merge the dialog closes; canonical name preserved from the PATCH.
-  await expect(mergeDialog).toBeHidden({ timeout: 5000 });
+  await expect(page.getByText("Arha,Tenar")).not.toBeVisible();
   await expect(page.getByLabel("Canonical name")).toHaveValue("Tenar of Atuan");
 });

@@ -9,9 +9,8 @@ test("shows processing status on the project overview", async ({ page }) => {
   await page.getByRole("button", { name: "Create project" }).click();
 
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
-  // CardTitle renders as <div data-slot="card-title">, not a semantic heading.
-  await expect(page.getByText("Piranesi").first()).toBeVisible();
-  await expect(page.getByText("Processing").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Piranesi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Processing" })).toBeVisible();
   await expect(page.getByText(/Current stage:/)).toBeVisible();
   await expect(page.getByText(/Run kind: initial/)).toBeVisible();
 });

@@ -9,10 +9,8 @@ test("creates a project from pasted text", async ({ page }) => {
   await page.getByRole("button", { name: "Create project" }).click();
 
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
-  // CardTitle renders as <div data-slot="card-title">, not a semantic heading.
-  await expect(page.getByText("The Dispossessed").first()).toBeVisible();
-  // Description appears in both a <p> and a read-only <textarea> — use first().
-  await expect(page.getByText("Twin worlds held in tense ideological orbit.").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Dispossessed" })).toBeVisible();
+  await expect(page.getByText("Twin worlds held in tense ideological orbit.")).toBeVisible();
   await expect(page.getByText("Source status: saved")).toBeVisible();
   await expect(page.getByText(/Latest revision:/)).toBeVisible();
 });

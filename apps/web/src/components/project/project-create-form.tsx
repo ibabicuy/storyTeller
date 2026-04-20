@@ -8,18 +8,6 @@ import {
   createProjectFromUpload,
   normalizeProjectRoute,
 } from "../../lib/api/projects";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { SourceInputPanel } from "./source-input-panel";
 
 export function ProjectCreateForm() {
@@ -79,45 +67,39 @@ export function ProjectCreateForm() {
   }
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
-      <Card>
-        <CardHeader className="gap-3">
-          <Badge variant="outline" className="w-fit">
-            Step 1
-          </Badge>
-          <CardTitle className="text-2xl">Create a canonical story project</CardTitle>
-          <p className="text-[--muted-foreground]">
-            Start by naming the story and describing what this project represents. Source material
-            comes second.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="project-title">Project title</Label>
-              <Input
-                id="project-title"
-                name="title"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="The Left Hand of Darkness"
-                autoFocus
-              />
-            </div>
+    <form className="stack" onSubmit={handleSubmit}>
+      <section className="panel stack">
+        <span className="pill">Step 1</span>
+        <h1>Create a canonical story project</h1>
+        <p>
+          Start by naming the story and describing what this project represents. Source material
+          comes second.
+        </p>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="project-description">Short description</Label>
-              <Textarea
-                id="project-description"
-                name="description"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="What makes this story worth tracking?"
-              />
-            </div>
+        <div className="grid grid--two">
+          <div className="field">
+            <label htmlFor="project-title">Project title</label>
+            <input
+              id="project-title"
+              name="title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="The Left Hand of Darkness"
+            />
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="field">
+            <label htmlFor="project-description">Short description</label>
+            <textarea
+              id="project-description"
+              name="description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="What makes this story worth tracking?"
+            />
+          </div>
+        </div>
+      </section>
 
       <SourceInputPanel
         storyText={storyText}
@@ -126,18 +108,13 @@ export function ProjectCreateForm() {
         selectedFileName={storyFile?.name ?? null}
       />
 
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={isSubmitting}>
+      <div className="button-row">
+        <button className="button" type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Creating project..." : "Create project"}
-        </Button>
+        </button>
       </div>
 
-      {error ? (
-        <Alert variant="destructive">
-          <AlertTitle>Something went wrong</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {error ? <p className="error">{error}</p> : null}
     </form>
   );
 }

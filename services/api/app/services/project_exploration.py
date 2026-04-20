@@ -14,10 +14,7 @@ from app.schemas.projects import (
     ExplorationCharacterDetailResponse,
     ExplorationFilterMetadataResponse,
     ExplorationFilterOptionResponse,
-    ExplorationKnowledgeFact,
     ExplorationQueryParams,
-    ExplorationRelationshipItem,
-    ExplorationRelationshipListResponse,
     ExplorationSearchResponse,
     ExplorationSearchResultResponse,
     ExplorationTimelineItemResponse,
@@ -93,13 +90,6 @@ def get_project_exploration_character_detail(
     )
     if detail is None:
         return None
-
-    all_views = list_project_exploration_views(
-        session,
-        project_id=project_id,
-        record_types=("character", "event", "location", "organization"),
-    )
-
     return ExplorationCharacterDetailResponse(
         recordId=str(detail.record_id),
         sourceRecordId=str(detail.source_record_id),
@@ -113,8 +103,6 @@ def get_project_exploration_character_detail(
         sectionLabels=_section_labels(detail),
         isCanonical=detail.is_canonical,
         evidence=[build_exploration_evidence_item(item) for item in detail.evidence],
-        relationships=_build_relationship_items(detail, all_views),
-        knowledgeFacts=_build_knowledge_facts(detail),
     )
 
 
@@ -207,39 +195,6 @@ def search_project_exploration_response(
 ) -> ExplorationSearchResponse:
     results, filters = search_project_exploration(session, project_id=project_id, params=params)
     return ExplorationSearchResponse(results=results, filters=filters)
-
-
-def list_project_exploration_relationships(
-    session: Session,
-    *,
-    project_id: UUID,
-    params: ExplorationQueryParams,
-) -> tuple[list[ExplorationRelationshipItem], ExplorationFilterMetadataResponse]:
-    all_views = list_project_exploration_views(
-        session,
-        project_id=project_id,
-        record_types=("character", "event", "location", "organization"),
-    )
-    filters = _build_filter_metadata(all_views)
-    filtered = _apply_shared_filters(all_views, params)
-
-    items: list[ExplorationRelationshipItem] = []
-    for view in filtered:
-        if view.record_type == "character":
-            items.extend(_build_relationship_items(view, all_views))
-    return _deduplicate_relationships(items), filters
-
-
-def list_project_exploration_relationships_response(
-    session: Session,
-    *,
-    project_id: UUID,
-    params: ExplorationQueryParams,
-) -> ExplorationRelationshipListResponse:
-    items, filters = list_project_exploration_relationships(
-        session, project_id=project_id, params=params,
-    )
-    return ExplorationRelationshipListResponse(items=items, filters=filters)
 
 
 def _build_timeline_item(view: CuratedRecordView) -> ExplorationTimelineItemResponse:
@@ -443,189 +398,3 @@ def _normalize_query_value(value: str | None) -> str | None:
         return None
     normalized = value.strip().lower()
     return normalized or None
-
-
-def _resolve_target_record_id(
-    views: list[CuratedRecordView],
-    target_name: str,
-) -> tuple[str, str, str] | None:
-    """Return (record_id, record_type, canonical_name) for the matching view, or None.
-
-    Matches by canonical name first, then by aliases. When a match is found via
-    an alias (e.g. "Archivist Mirelle" is now an alias of "Mirelle Vale" after
-    merging), the winner's canonical name is returned so relationship displays
-    automatically update to the current canonical form.
-    """
-    target_lower = target_name.lower()
-    for view in views:
-        if view.canonical_name.lower() == target_lower:
-            return str(view.record_id), view.record_type, view.canonical_name
-        aliases = _string_list(view.attributes.get("aliases"))
-        if any(alias.lower() == target_lower for alias in aliases):
-            return str(view.record_id), view.record_type, view.canonical_name
-    return None
-
-
-def _build_relationship_items(
-    view: CuratedRecordView,
-    all_views: list[CuratedRecordView],
-) -> list[ExplorationRelationshipItem]:
-    relationships = view.attributes.get("relationships")
-    if not isinstance(relationships, list):
-        return []
-
-    items: list[ExplorationRelationshipItem] = []
-    for index, rel in enumerate(relationships):
-        if not isinstance(rel, dict):
-            continue
-        target_name = _optional_string(rel.get("targetName") or rel.get("name")) or ""
-        relationship_type = _optional_string(rel.get("relationshipType")) or "related"
-        summary = _optional_string(rel.get("summary"))
-        rel_id = str(rel.get("id") or f"{view.record_id}-{index}")
-
-        resolved = _resolve_target_record_id(all_views, target_name) if target_name else None
-        target_record_id = resolved[0] if resolved else ""
-        target_record_type = resolved[1] if resolved else "character"
-        # Use the resolved canonical name so merged aliases display as the winner's name
-        target_canonical_name = resolved[2] if resolved else target_name
-
-        items.append(
-            ExplorationRelationshipItem(
-                relationshipId=rel_id,
-                sourceRecordId=str(view.record_id),
-                sourceCanonicalName=view.canonical_name,
-                sourceRecordType=view.record_type,
-                targetRecordId=target_record_id,
-                targetCanonicalName=target_canonical_name,
-                targetRecordType=target_record_type,
-                relationshipType=relationship_type,
-                summary=summary,
-                evidenceCount=len(_relationship_evidence(view, rel)),
-                evidence=[build_exploration_evidence_item(item) for item in _relationship_evidence(view, rel)],
-            )
-        )
-    return items
-
-
-def _relationship_evidence(
-    view: CuratedRecordView,
-    relationship: dict[str, object],
-) -> list[CuratedEvidenceItem]:
-    raw_excerpts = relationship.get("evidenceExcerpts") or relationship.get("evidence")
-    if not isinstance(raw_excerpts, list):
-        return []
-
-    excerpts = {
-        str(item).strip()
-        for item in raw_excerpts
-        if str(item).strip()
-    }
-    if not excerpts:
-        return []
-
-    return [item for item in view.evidence if item.excerpt_text in excerpts]
-
-
-def _share_name_token(name_a: str, name_b: str, min_token_len: int = 3) -> bool:
-    """Return True if name_a and name_b share at least one significant word token."""
-    tokens_a = {t.lower() for t in name_a.split() if len(t) >= min_token_len}
-    tokens_b = {t.lower() for t in name_b.split() if len(t) >= min_token_len}
-    return bool(tokens_a & tokens_b)
-
-
-def _deduplicate_relationships(
-    items: list[ExplorationRelationshipItem],
-) -> list[ExplorationRelationshipItem]:
-    """Remove duplicate relationship items that arise from duplicate-extraction records.
-
-    Two items are considered duplicates when they:
-    1. Resolve to the same target (by record_id or canonical name) with the same type.
-    2. Their source canonical names share at least one significant name token (3+ chars),
-       indicating they are name-variant extractions of the same character.
-
-    When duplicates are found, the item with the most evidence is kept.
-    """
-    if len(items) <= 1:
-        return items
-
-    # Group by (resolved_target_key, relationship_type)
-    groups: dict[tuple[str, str], list[ExplorationRelationshipItem]] = {}
-    for item in items:
-        target_key = item.target_record_id or item.target_canonical_name.lower()
-        group_key = (target_key, item.relationship_type.lower())
-        if group_key not in groups:
-            groups[group_key] = []
-        groups[group_key].append(item)
-
-    result: list[ExplorationRelationshipItem] = []
-    for group in groups.values():
-        if len(group) == 1:
-            result.append(group[0])
-            continue
-
-        # Multiple sources → same target + type. Deduplicate name-variant sources.
-        kept: list[ExplorationRelationshipItem] = []
-        for item in sorted(group, key=lambda x: x.evidence_count, reverse=True):
-            is_dup = any(
-                _share_name_token(item.source_canonical_name, kept_item.source_canonical_name)
-                for kept_item in kept
-            )
-            if not is_dup:
-                kept.append(item)
-        result.extend(kept)
-
-    return result
-
-
-def _build_knowledge_facts(
-    view: CuratedRecordView,
-) -> list[ExplorationKnowledgeFact]:
-    facts: list[ExplorationKnowledgeFact] = []
-    seen_descriptions: set[str] = set()
-
-    evidence_items = [build_exploration_evidence_item(item) for item in view.evidence]
-    first_section = None
-    if view.evidence:
-        for item in view.evidence:
-            if item.chapter_label:
-                first_section = item.chapter_label
-                break
-
-    def _add_fact(description: str, section_label: str | None = None) -> None:
-        if not description or description in seen_descriptions:
-            return
-        seen_descriptions.add(description)
-        fact_id = f"{view.record_id}-fact-{len(facts)}"
-        facts.append(
-            ExplorationKnowledgeFact(
-                factId=fact_id,
-                description=description,
-                sectionLabel=section_label,
-                narrativeOrder=None,
-                evidence=evidence_items if description == view.summary else [],
-            )
-        )
-
-    if view.summary:
-        _add_fact(view.summary, first_section)
-
-    for role in _string_list(view.attributes.get("roles", [])):
-        _add_fact(f"Role: {role}")
-
-    relationships = view.attributes.get("relationships")
-    if isinstance(relationships, list):
-        for rel in relationships:
-            if not isinstance(rel, dict):
-                continue
-            target = _optional_string(rel.get("targetName") or rel.get("name")) or "unknown"
-            rel_summary = _optional_string(rel.get("summary")) or rel.get("relationshipType", "related")
-            _add_fact(f"Connected to {target}: {rel_summary}")
-
-    facts.sort(
-        key=lambda f: (
-            f.section_label is None,
-            f.section_label or "",
-            f.narrative_order or 0,
-        )
-    )
-    return facts

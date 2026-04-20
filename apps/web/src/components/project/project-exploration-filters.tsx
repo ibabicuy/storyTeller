@@ -1,19 +1,5 @@
 "use client";
 
-import { Search, X } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
 import type {
   ExplorationFilterMetadataResponse,
   ExplorationQueryParams,
@@ -35,30 +21,30 @@ export function ProjectExplorationFilters({
   onChange,
 }: ProjectExplorationFiltersProps) {
   return (
-    <Card className="p-4 flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[18px] font-semibold leading-[1.3]">Search, filter, and scope spoilers</h3>
-        <Button variant="ghost" onClick={() => onChange({})}>
-          <X className="mr-1 h-4 w-4" />
+    <section className="panel stack">
+      <div className="button-row">
+        <div>
+          <span className="pill">Exploration controls</span>
+          <h3>Search, filter, and scope spoilers</h3>
+        </div>
+        <button
+          className="button button--secondary"
+          type="button"
+          onClick={() => onChange({})}
+        >
           Clear filters
-        </Button>
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="exploration-search">Search</Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              id="exploration-search"
-              className="pl-9"
-              value={filters.q ?? ""}
-              onChange={(event) =>
-                onChange({ ...filters, q: (event.target as HTMLInputElement).value || undefined })
-              }
-              placeholder="Search characters, aliases, events, places..."
-            />
-          </div>
+      <div className="grid grid--two exploration-filter-grid">
+        <div className="field">
+          <label htmlFor="exploration-search">Search the story world</label>
+          <input
+            id="exploration-search"
+            value={filters.q ?? ""}
+            onChange={(event) => onChange({ ...filters, q: event.target.value || undefined })}
+            placeholder="Search characters, aliases, events, places..."
+          />
         </div>
 
         <ProjectSpoilerBoundary
@@ -68,73 +54,61 @@ export function ProjectExplorationFilters({
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="filter-character">Character filter</Label>
-          <Select
+      <div className="grid grid--three exploration-filter-grid">
+        <div className="field">
+          <label htmlFor="exploration-character-filter">Character filter</label>
+          <select
+            id="exploration-character-filter"
             value={filters.character ?? ""}
-            onValueChange={(v) => onChange({ ...filters, character: v ?? undefined })}
+            onChange={(event) => onChange({ ...filters, character: event.target.value || undefined })}
           >
-            <SelectTrigger id="filter-character">
-              <SelectValue placeholder="All characters" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">All characters</SelectItem>
-              {(metadata?.characters ?? []).map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <option value="">All characters</option>
+            {(metadata?.characters ?? []).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="filter-location">Location filter</Label>
-          <Select
+        <div className="field">
+          <label htmlFor="exploration-location-filter">Location filter</label>
+          <select
+            id="exploration-location-filter"
             value={filters.location ?? ""}
-            onValueChange={(v) => onChange({ ...filters, location: v ?? undefined })}
+            onChange={(event) => onChange({ ...filters, location: event.target.value || undefined })}
           >
-            <SelectTrigger id="filter-location">
-              <SelectValue placeholder="All locations" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">All locations</SelectItem>
-              {(metadata?.locations ?? []).map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <option value="">All locations</option>
+            {(metadata?.locations ?? []).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="filter-section">Section filter</Label>
-          <Select
+        <div className="field">
+          <label htmlFor="exploration-section-filter">Section filter</label>
+          <select
+            id="exploration-section-filter"
             value={filters.section ?? ""}
-            onValueChange={(v) => onChange({ ...filters, section: v ?? undefined })}
+            onChange={(event) => onChange({ ...filters, section: event.target.value || undefined })}
           >
-            <SelectTrigger id="filter-section">
-              <SelectValue placeholder="All sections" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">All sections</SelectItem>
-              {(metadata?.sections ?? []).map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <option value="">All sections</option>
+            {(metadata?.sections ?? []).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       {filters.q ? (
-        <div className="text-[15px] text-muted-foreground leading-[1.4]">
+        <div className="exploration-search-meta">
           Search hits: {searchResults?.results.length ?? 0}
         </div>
       ) : null}
-    </Card>
+    </section>
   );
 }

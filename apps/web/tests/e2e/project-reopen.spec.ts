@@ -11,15 +11,12 @@ test("reopens a saved project into the canonical overview", async ({ page }) => 
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]+$/);
 
   const projectUrl = page.url();
-  const projectPathname = new URL(projectUrl).pathname;
 
   await page.goto("/projects");
-  // Many projects may share the same title — locate by the specific href to avoid strict-mode violation.
-  await page.locator(`a[href="${projectPathname}"]`).click();
+  await page.getByRole("link", { name: "The Tombs of Atuan" }).click();
 
   await expect(page).toHaveURL(projectUrl);
-  // CardTitle renders as <div data-slot="card-title">, not a semantic heading.
-  await expect(page.getByText("The Tombs of Atuan").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Tombs of Atuan" })).toBeVisible();
   await expect(page.getByText("Default overview")).toBeVisible();
   await expect(page.getByText(/Latest revision:/)).toBeVisible();
   await expect(page.getByText("Source status: saved")).toBeVisible();

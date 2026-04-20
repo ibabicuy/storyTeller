@@ -85,20 +85,6 @@ def autosave_project(
     return get_project(session, project_id)
 
 
-def list_projects(session: Session) -> list[Project]:
-    statement = (
-        select(Project)
-        .options(
-            selectinload(Project.source_documents),
-            selectinload(Project.revisions),
-            selectinload(Project.processing_runs),
-            selectinload(Project.active_revision),
-        )
-        .order_by(Project.created_at.desc())
-    )
-    return list(session.scalars(statement))
-
-
 def get_project(session: Session, project_id: UUID) -> Project | None:
     statement = (
         select(Project)

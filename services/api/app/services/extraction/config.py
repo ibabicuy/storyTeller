@@ -15,9 +15,9 @@ class ExtractionConfig(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     provider: ExtractionProviderName = "ollama"
-    model: str = "qwen2.5:32b"
+    model: str = "llama3.2"
     base_url: str = Field(
-        default="http://host.docker.internal:11434",
+        default="http://127.0.0.1:11434",
         validation_alias="baseUrl",
         serialization_alias="baseUrl",
     )

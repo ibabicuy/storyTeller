@@ -2,17 +2,6 @@
 
 import { ChangeEvent } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-
 type SourceInputPanelProps = {
   storyText: string;
   onStoryTextChange: (value: string) => void;
@@ -31,49 +20,41 @@ export function SourceInputPanel({
   }
 
   return (
-    <Card aria-labelledby="source-material-heading">
-      <CardHeader className="gap-3">
-        <Badge variant="outline" className="w-fit">
-          Choose one input path
-        </Badge>
-        <CardTitle id="source-material-heading" className="text-xl">
-          Source material
-        </CardTitle>
-        <p className="text-[--muted-foreground]">
-          Paste the story text directly or upload a single file. The form will use whichever source
-          you provide.
-        </p>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="story-text">Story text</Label>
-            <Textarea
-              id="story-text"
-              name="storyText"
-              value={storyText}
-              onChange={(event) => onStoryTextChange(event.target.value)}
-              placeholder="Paste the source text here."
-            />
-          </div>
+    <section className="panel stack" aria-labelledby="source-material-heading">
+      <div className="stack">
+        <span className="pill">Choose one input path</span>
+        <h2 id="source-material-heading">Source material</h2>
+        <p>Paste the story text directly or upload a single file. The form will use whichever source you provide.</p>
+      </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="story-file">Story file</Label>
-            <Input
-              id="story-file"
-              name="storyFile"
-              type="file"
-              onChange={handleFileChange}
-              accept=".txt,.pdf,.docx,.epub"
-            />
-            <p className="text-[--muted-foreground] text-sm">
-              {selectedFileName
-                ? `Selected file: ${selectedFileName}`
-                : "Supported in Phase 1 as a single uploaded story file."}
-            </p>
-          </div>
+      <div className="grid grid--two">
+        <div className="field">
+          <label htmlFor="story-text">Story text</label>
+          <textarea
+            id="story-text"
+            name="storyText"
+            value={storyText}
+            onChange={(event) => onStoryTextChange(event.target.value)}
+            placeholder="Paste the source text here."
+          />
         </div>
-      </CardContent>
-    </Card>
+
+        <div className="field">
+          <label htmlFor="story-file">Story file</label>
+          <input
+            id="story-file"
+            name="storyFile"
+            type="file"
+            onChange={handleFileChange}
+            accept=".txt,.pdf,.docx,.epub"
+          />
+          <p className="muted">
+            {selectedFileName
+              ? `Selected file: ${selectedFileName}`
+              : "Supported in Phase 1 as a single uploaded story file."}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
