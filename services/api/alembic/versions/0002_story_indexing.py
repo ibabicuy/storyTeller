@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0002_story_indexing"
-down_revision = "0001_canonical_story_foundation"
+down_revision = "0002_manual_curation_foundation"
 branch_labels = None
 depends_on = None
 
