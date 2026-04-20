@@ -34,6 +34,10 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*", "alembic*"]
+
 [build-system]
 requires = ["setuptools>=80", "wheel"]
 build-backend = "setuptools.build_meta"
