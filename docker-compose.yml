@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18
+    image: pgvector/pgvector:pg18
     container_name: storyteller-postgres
     environment:
       POSTGRES_DB: storyteller
@@ -27,8 +27,12 @@ services:
       STORYTELLER_UPLOAD_DIR: /app/services/api/.data/uploads
       STORYTELLER_DEV_AUTO_RESET_SCHEMA: "1"
       PYTHONPATH: /app/services/api
+      STORYTELLER_EXTRACTION_BASE_URL: http://ollama:11434
+      STORYTELLER_EMBEDDING_BASE_URL: http://ollama:11434
     depends_on:
       postgres:
+        condition: service_healthy
+      ollama:
         condition: service_healthy
     ports:
       - "8001:8000"
@@ -53,8 +57,37 @@ services:
       - web-node-modules:/app/apps/web/node_modules
       - pnpm-store:/pnpm/store
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: storyteller-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  ollama-pull:
+    image: curlimages/curl:latest
+    container_name: storyteller-ollama-pull
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        curl -s -X POST http://ollama:11434/api/pull -d '{"name": "nomic-embed-text"}' &&
+        curl -s -X POST http://ollama:11434/api/pull -d '{"name": "qwen2.5:32b"}'
+
 volumes:
   postgres-data:
+  ollama-models:
   root-node-modules:
   web-node-modules:
   pnpm-store:
