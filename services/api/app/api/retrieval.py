@@ -21,6 +21,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
+from collections.abc import Generator
+
 from app.db.models import Project
 from app.db.session import get_db_session
 from app.services.indexing.base import EmbeddingError, get_embedding_provider
@@ -33,6 +35,14 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 MAX_TOP_K = 50
+
+
+def get_session() -> Generator[Session, None, None]:
+    session = get_db_session()
+    try:
+        yield session
+    finally:
+        session.close()
 
 
 class RetrievalSearchRequest(BaseModel):
@@ -70,7 +80,7 @@ def _revision_table_name(revision_id: str) -> str:
 def search_story(
     project_id: str,
     body: RetrievalSearchRequest,
-    session: Session = Depends(get_db_session),
+    session: Session = Depends(get_session),
 ) -> RetrievalSearchResponse:
     project = session.get(Project, project_id)
     if project is None:
