@@ -18,8 +18,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
 - [ ] **Phase 5: Exploration UI** - Ship the main character, timeline, evidence, search, filter, and spoiler-aware exploration surfaces.
 - [x] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
-- [ ] **Phase 7: UI Polish & Interactivity** - Elevate the visual quality, animation, and interactive feel of all existing surfaces into a cohesive, production-grade design.
-- [ ] **Phase 8: Graph Visualization** - Add 2D and 3D interactive graph views for character relationships and event timelines, Obsidian-style canvas navigation.
+- [x] **Phase 7: UI Polish & Interactivity** - Elevate the visual quality, animation, and interactive feel of all existing surfaces into a cohesive, production-grade design.
+- [x] **Phase 8: Graph Visualization** - Add 2D and 3D interactive graph views for character relationships and event timelines, Obsidian-style canvas navigation.
 - [ ] **Phase 9: Story Indexing with LlamaIndex** - Index canonical story text with LlamaIndex to provide a reusable retrieval interface (chunks, embeddings, semantic search) that downstream extraction and agents can consume.
 - [ ] **Phase 10: Prompt Engineering & Experimentation** - Integrate LangChain agents on top of the LlamaIndex retrieval interface and use LangSmith to track prompt experiments, enabling measurable iteration on extraction quality.
 
