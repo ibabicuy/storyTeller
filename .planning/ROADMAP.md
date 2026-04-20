@@ -161,7 +161,12 @@ Plans:
   1. Story text is chunked, embedded, and persisted to a LlamaIndex-backed store per project revision.
   2. Backend exposes a retrieval interface (semantic search + chunk fetch) that other services can call to pull relevant story passages for a query.
   3. Re-ingestion re-indexes the story and invalidates the previous index without leaving orphaned embeddings.
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [ ] 09-01-PLAN.md — Foundation: llama-index packages + pgvector/pgvector:pg18 image + Ollama docker-compose service + EmbeddingConfig/Provider layer + Alembic migration 0002 + Wave 0 test stubs.
+- [ ] 09-02-PLAN.md — Indexing core: chunker.py (SentenceSplitter + section labels) + service.py (index_story, retrieve_context_for_extraction, drop_revision_index) + extend ingestion pipeline with indexing stage + fallback logic.
+- [ ] 09-03-PLAN.md — Retrieval API: POST /api/projects/{id}/retrieval/search endpoint with DoS mitigations + register router + fill in retrieval test stubs.
+- [ ] 09-04-PLAN.md — Validation gate: full pytest suite green + [BLOCKING] Alembic migration applied + docker-compose verification + VALIDATION.md sign-off.
 
 ### Phase 10: Prompt Engineering & Experimentation
 **Goal**: Replace ad-hoc prompt strings with a LangChain-based extraction pipeline that consumes the Phase 9 LlamaIndex retrieval interface, and use LangSmith to track prompt experiments — enabling measurable iteration on extraction quality.
@@ -188,5 +193,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 6. Relationship & Knowledge Views | 2/2 | Complete | 2026-04-15 |
 | 7. UI Polish & Interactivity | 0/6 | Not started | - |
 | 8. Graph Visualization | 1/3 | In Progress|  |
-| 9. Story Indexing with LlamaIndex | 0/TBD | Not started | - |
+| 9. Story Indexing with LlamaIndex | 0/4 | Not started | - |
 | 10. Prompt Engineering & Experimentation | 0/TBD | Not started | - |
