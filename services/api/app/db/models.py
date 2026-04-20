@@ -120,6 +120,8 @@ class ProjectRevision(Base):
     revision_number: Mapped[int] = mapped_column(Integer)
     change_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    embedding_provider: Mapped[str | None] = mapped_column(nullable=True)
+    embedding_dimensions: Mapped[int | None] = mapped_column(nullable=True)
 
     project: Mapped[Project] = relationship(
         back_populates="revisions",
@@ -166,7 +168,7 @@ class ProcessingRun(Base, TimestampMixin):
             name="ck_processing_run_run_kind",
         ),
         CheckConstraint(
-            "stage in ('queued', 'normalizing', 'extracting', 'completed', 'failed')",
+            "stage in ('queued', 'normalizing', 'indexing', 'extracting', 'completed', 'failed')",
             name="ck_processing_run_stage",
         ),
     )
