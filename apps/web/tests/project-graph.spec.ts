@@ -177,11 +177,11 @@ test("node click opens panel — GRAPH-03", async ({ page }) => {
   // Allow the panel's entry animation (200 ms) to complete before clicking.
   await page.waitForTimeout(300);
 
-  // Close button must dismiss the panel.
+  // Back button must dismiss the panel.
   // Use { force: true } to bypass Playwright's pointer-stability check — the
   // motion.div is stable after the animation but nearby canvas pointer-capture
   // can interfere with event routing in some Chromium builds.
-  await page.getByRole("button", { name: "Close detail panel" }).click({ force: true });
+  await page.getByRole("button", { name: "Back to graph" }).click({ force: true });
   await expect(detailPanel).not.toBeVisible({ timeout: 3000 });
 });
 
