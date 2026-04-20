@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.projects import router as projects_router
+from app.api.retrieval import router as retrieval_router
 from app.db.session import create_all_tables, reset_all_tables, schema_needs_reset
 from app.workers.ingestion_loop import start_ingestion_worker
 
@@ -44,3 +45,4 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(projects_router)
+app.include_router(retrieval_router)
