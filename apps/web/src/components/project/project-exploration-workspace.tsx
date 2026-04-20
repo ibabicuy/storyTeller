@@ -332,6 +332,7 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
 
             <TabsContent value="graph">
               <ProjectGraphView
+                projectId={projectId}
                 relationshipList={relationshipList}
                 timeline={timeline}
               />

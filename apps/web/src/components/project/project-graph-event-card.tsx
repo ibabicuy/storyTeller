@@ -19,7 +19,7 @@ export function ProjectGraphEventCard({ event }: ProjectGraphEventCardProps) {
         ) : null}
       </div>
       {event.summary ? (
-        <p className="text-sm text-muted-foreground">{event.summary}</p>
+        <p className="text-sm leading-relaxed">{event.summary}</p>
       ) : null}
       {event.locationName ? (
         <div className="text-sm">

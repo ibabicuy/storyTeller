@@ -6,10 +6,12 @@ import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 import type {
+  ExplorationCharacterDetailResponse,
   ExplorationRelationshipListResponse,
   ExplorationTimelineResponse,
   ExplorationTimelineItemResponse,
 } from '../../lib/api/contracts';
+import { getProjectExplorationCharacterDetail } from '../../lib/api/projects';
 import type { GraphNode, GraphLink } from './project-graph-canvas';
 import { ProjectGraphEventCard } from './project-graph-event-card';
 import { ProjectCharacterDetail } from './project-character-detail';
@@ -33,6 +35,7 @@ type GraphMode = '2d' | '3d';
 type GraphSubject = 'character' | 'event';
 
 interface ProjectGraphViewProps {
+  projectId: string;
   relationshipList: ExplorationRelationshipListResponse | null;
   timeline: ExplorationTimelineResponse | null;
 }
@@ -98,10 +101,11 @@ function buildTimelineGraphData(
   return { nodes, links };
 }
 
-export function ProjectGraphView({ relationshipList, timeline }: ProjectGraphViewProps) {
+export function ProjectGraphView({ projectId, relationshipList, timeline }: ProjectGraphViewProps) {
   const [graphMode, setGraphMode] = useState<GraphMode>('2d');        // D-04, D-06: default 2D
   const [graphSubject, setGraphSubject] = useState<GraphSubject>('character'); // D-03
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);    // D-07
+  const [selectedCharacterDetail, setSelectedCharacterDetail] = useState<ExplorationCharacterDetailResponse | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
 
   // Resolve CSS colors for canvas rendering at mount (canvas ctx cannot resolve CSS vars).
@@ -139,10 +143,17 @@ export function ProjectGraphView({ relationshipList, timeline }: ProjectGraphVie
 
   const handleNodeClick = useCallback((node: GraphNode) => {
     setSelectedNode(node);
-  }, []);
+    setSelectedCharacterDetail(null); // clear stale detail while loading
+    if (node.recordType !== 'event') {
+      getProjectExplorationCharacterDetail(projectId, node.id)
+        .then(setSelectedCharacterDetail)
+        .catch(() => {}); // panel stays with name visible on error
+    }
+  }, [projectId]);
 
   const handleBackgroundClick = useCallback(() => {
     setSelectedNode(null); // D-09: clicking empty canvas closes detail panel
+    setSelectedCharacterDetail(null);
   }, []);
 
   const handleRegisterFitView = useCallback((fn: () => void) => {
@@ -295,7 +306,7 @@ export function ProjectGraphView({ relationshipList, timeline }: ProjectGraphVie
               {/* Character detail panel: reuse ProjectCharacterDetail (D-08) */}
               {selectedNode?.recordType !== 'event' ? (
                 <ProjectCharacterDetail
-                  detail={null}
+                  detail={selectedCharacterDetail}
                   navigationHistoryDepth={0}
                   onBack={() => {}}
                   onEntityClick={() => {}}
