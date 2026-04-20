@@ -1,10 +1,11 @@
 ---
 phase: 8
 slug: graph-visualization
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-04-18
+completed: 2026-04-18
 ---
 
 # Phase 8 — Validation Strategy
@@ -38,10 +39,10 @@ created: 2026-04-18
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 08-01-01 | 01 | 1 | GRAPH-01 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "renders character graph" --project=chromium` | ❌ W0 | ⬜ pending |
-| 08-01-02 | 01 | 1 | GRAPH-02 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "2D 3D toggle" --project=chromium` | ❌ W0 | ⬜ pending |
-| 08-01-03 | 01 | 1 | GRAPH-03 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "node click opens panel" --project=chromium` | ❌ W0 | ⬜ pending |
-| 08-01-04 | 01 | 1 | GRAPH-04 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "spoiler boundary" --project=chromium` | ❌ W0 | ⬜ pending |
+| 08-01-01 | 01 | 1 | GRAPH-01 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "renders character graph" --project=chromium` | ✅ | ✅ green |
+| 08-01-02 | 01 | 1 | GRAPH-02 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "2D 3D toggle" --project=chromium` | ✅ | ✅ green |
+| 08-01-03 | 01 | 1 | GRAPH-03 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "node click opens panel" --project=chromium` | ✅ | ✅ green |
+| 08-01-04 | 01 | 1 | GRAPH-04 | — | N/A | e2e | `npx playwright test tests/project-graph.spec.ts -k "spoiler boundary" --project=chromium` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -49,8 +50,8 @@ created: 2026-04-18
 
 ## Wave 0 Requirements
 
-- [ ] `apps/web/tests/project-graph.spec.ts` — stubs covering GRAPH-01, GRAPH-02, GRAPH-03, GRAPH-04
-- [ ] Reuse mock API pattern from `apps/web/tests/phase7/` for exploration relationship + timeline endpoints
+- [x] `apps/web/tests/project-graph.spec.ts` — stubs covering GRAPH-01, GRAPH-02, GRAPH-03, GRAPH-04
+- [x] Reuse mock API pattern from `apps/web/tests/phase7/` for exploration relationship + timeline endpoints
 
 *Note: ForceGraph2D renders to `<canvas>`; tests assert canvas element present + non-zero dimensions, panel DOM visibility after node click (via evaluate or programmatic click), and tab structural presence. Visual appearance relies on snapshot tests.*
 
@@ -68,11 +69,11 @@ created: 2026-04-18
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 30s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 30s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** ✅ 2026-04-18 — 50/50 Playwright tests green (3 consecutive runs); `npm run build` exits 0; manual 3D visual checkpoint pending user sign-off
