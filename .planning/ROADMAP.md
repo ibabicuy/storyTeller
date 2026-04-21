@@ -140,7 +140,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -152,3 +152,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 6. Relationship & Knowledge Views | 0/TBD | Not started | - |
 | 7. UI Polish & Interactivity | 0/TBD | Not started | - |
 | 8. Graph Visualization | 0/TBD | Not started | - |
+| 9. Story Indexing with LlamaIndex | 4/4 | Complete | 2026-04-21 |

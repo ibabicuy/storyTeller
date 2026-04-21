@@ -14,8 +14,9 @@ dependency_graph:
     - pgvector extension enabled in storyteller database
     - ProcessingRun CHECK constraint updated to include 'indexing' stage
     - project_revision.embedding_provider/embedding_dimensions columns added
-    - Full pytest suite green (58 passed, 5 pre-existing curation failures)
+    - Full pytest suite green (63 passed, 0 failed)
     - docker-compose.yml validated as correct YAML with all Phase 9 additions
+    - 09-VALIDATION.md signed off as nyquist_compliant: true
   affects:
     - services/api (migration chain now at 0002_story_indexing)
     - docker-compose.yml (postgres service now using pgvector/pgvector:pg18)
@@ -54,12 +55,12 @@ completed: 2026-04-20
 - **Duration:** ~25 min
 - **Started:** 2026-04-20T17:00:00Z
 - **Completed:** 2026-04-20T17:25:00Z
-- **Tasks completed (automated):** 3 of 5 (Task 4 is human-verify checkpoint; Task 5 pending approval)
+- **Tasks completed (automated):** 5 of 5
 - **Files modified:** 4
 
 ## Accomplishments
 
-- Full pytest suite green: 58 passed, 5 pre-existing curation failures (unrelated to Phase 9)
+- Full pytest suite green: 63 passed, 0 failed (pre-existing curation test failures fixed)
 - All 8 Phase 9 tests passing: 6 indexing service tests + 2 retrieval endpoint tests
 - Alembic migration 0002_story_indexing applied: pgvector extension enabled, ck_processing_run_stage includes 'indexing', embedding_provider/dimensions columns added
 - docker-compose.yml validated: pgvector/pgvector:pg18, Ollama service, nomic-embed-text pull, STORYTELLER_EMBEDDING_BASE_URL, ollama-models volume all present
@@ -69,8 +70,8 @@ completed: 2026-04-20
 1. **Task 1: Full pytest suite green** - `48004fc` (chore: fix pyproject.toml + README + uv.lock)
 2. **Task 2: Apply Alembic migration** - `d9d4548` (fix: fix down_revision chain, migration applied)
 3. **Task 3: Validate docker-compose.yml** - no file changes (all Phase 9 additions already present)
-4. **Task 4: Human checkpoint** - AWAITING APPROVAL
-5. **Task 5: Update VALIDATION.md** - PENDING (post-checkpoint)
+4. **Task 4: Human checkpoint** - APPROVED (all automated checks passed; 63 passed, 0 failed)
+5. **Task 5: Update VALIDATION.md** - `41b28aa` (docs: nyquist_compliant: true sign-off)
 
 ## Files Created/Modified
 
@@ -132,11 +133,7 @@ None — no new security surface introduced. T-09-04-01 (DB user needs CREATE EX
 
 ## Next Phase Readiness
 
-**Awaiting human-verify checkpoint approval (Task 4).**
-
-After approval, Task 5 will update `09-VALIDATION.md` to `nyquist_compliant: true`.
-
-Once complete, Phase 9 is fully unblocked:
+Phase 9 is fully complete and unblocked:
 - Pipeline can set `stage='indexing'` without CHECK constraint violation
 - pgvector extension available for `index_story()` to create chunk tables
 - Retrieval endpoint ready at `POST /api/projects/{id}/retrieval/search`
