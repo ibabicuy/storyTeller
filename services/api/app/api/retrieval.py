@@ -99,8 +99,29 @@ def search_story(
         provider = get_embedding_provider(embedding_config)
         embed_model = provider.get_llama_embed_model(embedding_config)
 
+        from urllib.parse import urlparse as _urlparse
+
+        def _pg_params(url: str) -> dict:
+            u = url
+            if "+" in u.split("://")[0]:
+                _, rest = u.split("://", 1)
+                u = f"postgresql://{rest}"
+            p = _urlparse(u)
+            return {
+                "host": p.hostname or "localhost",
+                "port": p.port or 5432,
+                "database": p.path.lstrip("/"),
+                "user": p.username or "",
+                "password": p.password or "",
+            }
+
+        pg = _pg_params(db_url)
         vector_store = PGVectorStore.from_params(
-            connection_string=db_url,
+            host=pg["host"],
+            port=pg["port"],
+            database=pg["database"],
+            user=pg["user"],
+            password=pg["password"],
             table_name=_revision_table_name(revision_id),
             embed_dim=embedding_config.dimensions,
             hnsw_kwargs={

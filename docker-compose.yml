@@ -64,7 +64,8 @@ services:
       - sh
       - -c
       - |
-        curl -s -X POST http://ollama:11434/api/pull -d '{"name": "nomic-embed-text"}'
+        curl -s -X POST http://ollama:11434/api/pull -d '{"name": "nomic-embed-text"}' &&
+        curl -s -X POST http://ollama:11434/api/pull -d '{"name": "llama3.2"}'
 
   web:
     build:

@@ -38,13 +38,43 @@ def _revision_table_name(revision_id: str) -> str:
     return f"story_chunk_{revision_id.replace('-', '_')}"
 
 
+def _parse_db_url(db_url: str) -> dict:
+    """Extract host/port/dbname/user/password from a SQLAlchemy-style DB URL.
+
+    PGVectorStore.from_params(connection_string=...) fails to parse the port when
+    given a postgresql+psycopg:// URL because its async engine builder mangles the
+    driver prefix.  Passing individual params avoids that code path entirely.
+    """
+    from urllib.parse import urlparse
+
+    # Strip SQLAlchemy driver prefix (postgresql+psycopg -> postgresql)
+    url = db_url
+    if "+" in url.split("://")[0]:
+        scheme, rest = url.split("://", 1)
+        url = f"postgresql://{rest}"
+
+    parsed = urlparse(url)
+    return {
+        "host": parsed.hostname or "localhost",
+        "port": parsed.port or 5432,
+        "database": parsed.path.lstrip("/"),
+        "user": parsed.username or "",
+        "password": parsed.password or "",
+    }
+
+
 def _build_vector_store(
     db_url: str,
     revision_id: str,
     embed_dim: int,
 ) -> PGVectorStore:
+    params = _parse_db_url(db_url)
     return PGVectorStore.from_params(
-        connection_string=db_url,
+        host=params["host"],
+        port=params["port"],
+        database=params["database"],
+        user=params["user"],
+        password=params["password"],
         table_name=_revision_table_name(revision_id),
         embed_dim=embed_dim,
         hnsw_kwargs={
