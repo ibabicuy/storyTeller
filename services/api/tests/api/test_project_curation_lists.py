@@ -128,10 +128,11 @@ def test_curation_character_list_falls_back_to_extracted_active_revision_record(
             "recordType": "character",
             "canonicalName": "Ged",
             "summary": "A mage from Gont.",
-            "attributes": {"roles": ["wizard"]},
+            "attributes": {"roles": ["wizard"], "relationships": []},
             "evidenceCount": 2,
             "isCanonical": False,
             "status": "active",
+            "mergedIntoId": None,
         }
     ]
 
@@ -176,10 +177,11 @@ def test_curation_character_list_prefers_curated_values_after_override(api_clien
             "recordType": "character",
             "canonicalName": "Ged Sparrowhawk",
             "summary": "Archmage of Earthsea.",
-            "attributes": {"roles": ["archmage"]},
+            "attributes": {"roles": ["archmage"], "relationships": []},
             "evidenceCount": 1,
             "isCanonical": True,
             "status": "active",
+            "mergedIntoId": None,
         }
     ]
 
@@ -223,6 +225,7 @@ def test_curation_event_detail_includes_evidence_and_extracted_fields(api_client
         "evidenceCount": 1,
         "isCanonical": False,
         "status": "active",
+        "mergedIntoId": None,
         "evidence": [
             {
                 "evidenceLinkId": response.json()["evidence"][0]["evidenceLinkId"],

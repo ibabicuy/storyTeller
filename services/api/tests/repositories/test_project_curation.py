@@ -51,7 +51,7 @@ def test_upsert_curated_record_from_source_baseline_clones_source_values_once() 
         assert curated.id == again.id
         assert session.query(CuratedRecord).count() == 1
         assert curated.canonical_name == "Ged"
-        assert curated.attributes_json == {"roles": ["wizard"]}
+        assert curated.attributes_json == {"roles": ["wizard"], "relationships": []}
     finally:
         session.close()
 

@@ -85,7 +85,7 @@ def test_character_curation_patch_persists_canonical_values(api_client) -> None:
     assert detail_response.status_code == 200
     assert detail_response.json()["canonicalName"] == "Arha / Tenar"
     assert detail_response.json()["summary"] == "Priestess who chooses freedom."
-    assert detail_response.json()["attributes"] == {"roles": ["priestess", "traveler"]}
+    assert detail_response.json()["attributes"] == {"roles": ["priestess", "traveler"], "relationships": []}
 
 
 def test_event_curation_patch_does_not_mutate_source_record(api_client) -> None:
