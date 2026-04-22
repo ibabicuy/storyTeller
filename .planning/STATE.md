@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.0
-milestone_name: milestone
-status: in-progress
-stopped_at: "Completed 09-04-PLAN.md"
-last_updated: "2026-04-21T00:00:00Z"
-last_activity: "2026-04-21 -- Phase 09 Plan 04 complete; Phase 9 fully validated"
+milestone_name: MVP
+status: complete
+stopped_at: "v1.0 milestone archived"
+last_updated: "2026-04-22T00:00:00Z"
+last_activity: "2026-04-22 -- v1.0 milestone complete; all 9 phases, 30 plans shipped"
 progress:
   total_phases: 9
-  completed_phases: 5
-  total_plans: 23
-  completed_plans: 23
+  completed_phases: 9
+  total_plans: 30
+  completed_plans: 30
   percent: 100
 ---
 
@@ -18,77 +18,42 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-04-11)
+See: .planning/PROJECT.md (updated 2026-04-22)
 
 **Core value:** Make complex fictional narratives explorable and understandable by turning raw story text into a living story graph that users can inspect and refine.
-**Current focus:** Phase 05 — exploration-ui
+**Current focus:** Planning next milestone
 
 ## Current Position
 
-Phase: 09 (story-indexing-with-llamaindex) — COMPLETE
-Plan: 4 of 4 complete
-Status: Phase 09 fully validated; VALIDATION.md nyquist_compliant: true
-Last activity: 2026-04-21 -- Phase 09 Plan 04 complete; all 4 plans executed
+**v1.0 MVP — SHIPPED 2026-04-22**
+
+All 9 phases complete. All 30 plans complete.
 
 Progress: [██████████] 100%
 
-## Performance Metrics
+## Milestone Summary
 
-**Velocity:**
+- Phases 1–9 shipped as v1.0
+- 35/35 v1 requirements delivered
+- Archives: `.planning/milestones/v1.0-ROADMAP.md`, `.planning/milestones/v1.0-REQUIREMENTS.md`
+- Full milestone record: `.planning/MILESTONES.md`
 
-- Total plans completed: 15
-- Average duration: 0 min
-- Total execution time: 0.0 hours
+## Next Steps
 
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 01 | 5 | Complete | - |
-| 02 | 3 | Complete | - |
-| 03 | 3 | Complete | - |
-| 04 | 4 | Complete | - |
-| 05 | 4 | Executed | - |
-
-**Recent Trend:**
-
-- Last 5 plans: 05-01, 05-02, 05-03, 05-04, Phase 05 execution complete
-- Trend: Positive
+Start next milestone with `/gsd-new-milestone`.
 
 ## Accumulated Context
 
 ### Decisions
 
-Decisions are logged in PROJECT.md Key Decisions table.
-Recent decisions affecting current work:
-
-- Phase 1-6 roadmap follows an evidence-first order: canonical model before orchestration before reviewable extraction before exploration UI before deeper intelligence.
-- v1 remains fan and lore explorer focused, with exploration and correction prioritized over plot-hole detection.
-- [Phase 02]: Processing execution state lives in a dedicated processing_run table instead of overloading project or source_document rows.
-- [Phase 02]: Project creation now returns overview data with embedded processing status, and the overview route becomes the live ingestion surface.
-- [Phase 02]: The project keeps an active_revision pointer so failed or in-flight reruns do not displace the last successful output.
-- [Phase 02]: Local compose development is aligned to ports `3001/8001/5433` with schema auto-recovery for incompatible dev Postgres state.
-- [Phase 03]: Extraction defaults to local Ollama with explicit paid-provider opt-in guardrails.
-- [Phase 03]: Reviewable narrative records persist against the processing revision and only surface through the active revision.
-- [Phase 03]: Projects expose active-revision character, event, and combined location/organization review endpoints.
-- [Phase 04]: Manual corrections live in curated-record overlays so source extraction remains intact and reopenable.
-- [Phase 04]: Low-risk canonical field edits autosave inside the project overview, while merges and relationship removals require explicit confirmation.
-- [Phase 04]: Character and event curation stay evidence-first, with backend refresh after each mutation treated as the canonical UI source of truth.
-- [Phase 05]: Exploration stays inside the existing project workspace, with shared search/filter state across character and timeline views.
-- [Phase 05]: Character browsing should use a visual atlas and evidence-backed read-first detail surface instead of reusing curation as the explorer.
-- [Phase 05]: Spoiler boundaries should narrow visible exploration content before reveal rather than acting as cosmetic labels.
-
-### Pending Todos
-
-None yet.
+All key decisions logged in PROJECT.md Key Decisions table.
 
 ### Blockers/Concerns
 
-- Knowledge-state scope should stay narrow and evidence-backed in Phase 6 to avoid overclaiming certainty.
-- Provider retention, copyright, and upload-policy choices still need explicit planning before public-facing ingestion.
+- RAG retrieval pipeline exists but not active in extraction by default — needs v1.1 activation work.
+- Provider retention, copyright, and upload-policy choices need planning before public-facing ingestion.
 
 ## Session Continuity
 
-Last session: 2026-04-21T00:00:00Z
-Stopped at: Completed 09-04-PLAN.md
-Resume file: .planning/phases/09-story-indexing-with-llamaindex/09-04-SUMMARY.md
+Last session: 2026-04-22T00:00:00Z
+Stopped at: v1.0 milestone archived
