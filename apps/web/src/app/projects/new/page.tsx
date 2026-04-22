@@ -2,7 +2,7 @@ import { ProjectCreateForm } from "../../../components/project/project-create-fo
 
 export default function NewProjectPage() {
   return (
-    <div className="page">
+    <div className="p-7">
       <ProjectCreateForm />
     </div>
   );

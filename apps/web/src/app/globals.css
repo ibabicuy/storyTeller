@@ -1,319 +1,169 @@
+/* =============================================================================
+ * Phase 7 — UI Polish & Interactivity
+ *
+ * Palette B (Print Journal) is LOCKED active per CONTEXT.md D-10 (2026-04-15).
+ * Palettes A and C are commented reference blocks only — no runtime gate, no
+ * conditional swap. The /dev/palettes route is a comparison/reference tool.
+ * =============================================================================
+ */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* === PALETTE A: Manuscript (candidate — reference only, commented) === */
+/*
+:root[data-palette="A"], .palette-a {
+  --background: #F5F0E6;
+  --foreground: #1F1A16;
+  --card: #FBF7EE;
+  --card-foreground: #1F1A16;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F1A16;
+  --primary: #9C5238;
+  --primary-foreground: #FBF7EE;
+  --secondary: #EFE6D6;
+  --secondary-foreground: #3D332A;
+  --muted: #EAE2D2;
+  --muted-foreground: #6B6155;
+  --accent: #F0E2D6;
+  --accent-foreground: #1F1A16;
+  --destructive: #9F2D17;
+  --destructive-foreground: #FBF7EE;
+  --border: #D9D1C2;
+  --input: #FFFFFF;
+  --ring: #9C5238;
+  --radius: 0.875rem;
+  --evidence-highlight: #E5C9A8;
+  --confidence-high: #3F7D5C;
+  --confidence-medium: #B58A2C;
+  --confidence-low: #9F5530;
+  --shadow-ambient: 0 1px 2px rgba(31,26,22,0.06), 0 4px 12px rgba(31,26,22,0.04);
+  --shadow-elevated: 0 8px 24px rgba(31,26,22,0.10), 0 2px 6px rgba(31,26,22,0.06);
+}
+*/
+
+/* === PALETTE B: Print Journal (ACTIVE — locked by D-10 2026-04-15) === */
 :root {
-  --page-bg: #f7f2e8;
-  --panel-bg: rgba(255, 252, 246, 0.92);
-  --panel-strong: #fffaf0;
-  --ink: #1f1a16;
-  --muted: #63574d;
-  --line: rgba(67, 48, 27, 0.16);
-  --accent: #9e4f2f;
-  --accent-soft: #f4d4c6;
-  --success: #2f6a4f;
-  --shadow: 0 24px 60px rgba(58, 34, 12, 0.12);
+  --background: #FAFAF7;
+  --foreground: #13110F;
+  --card: #FFFFFF;
+  --card-foreground: #13110F;
+  --popover: #FFFFFF;
+  --popover-foreground: #13110F;
+  --primary: #A02538;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEEAE2;
+  --secondary-foreground: #2A2823;
+  --muted: #F0EDE6;
+  --muted-foreground: #5A554D;
+  --accent: #F4DDE1;
+  --accent-foreground: #13110F;
+  --destructive: #7A1C28;
+  --destructive-foreground: #FFFFFF;
+  --border: #D8D4CC;
+  --input: #D8D4CC;
+  --ring: #A02538;
+  --radius: 0.5rem;
+  --evidence-highlight: #A02538;
+  --confidence-high: #2F6A4F;
+  --confidence-medium: #A87012;
+  --confidence-low: #A02538;
+  --shadow-ambient: 0 1px 2px rgba(19,17,15,0.05), 0 1px 1px rgba(19,17,15,0.03);
+  --shadow-elevated: 0 6px 18px rgba(19,17,15,0.10), 0 2px 4px rgba(19,17,15,0.06);
+  --font-sans: Georgia, "Times New Roman", serif;
 }
 
-* {
-  box-sizing: border-box;
+/* === PALETTE C: Dusk Library (candidate — reference only, commented) === */
+/*
+:root[data-palette="C"], .palette-c {
+  --background: #F4EFE3;
+  --foreground: #1A2238;
+  --card: #FBF7EB;
+  --card-foreground: #1A2238;
+  --popover: #FFFFFF;
+  --popover-foreground: #1A2238;
+  --primary: #B57A2A;
+  --primary-foreground: #FBF7EB;
+  --secondary: #E8E0CC;
+  --secondary-foreground: #2C334A;
+  --muted: #EAE3CF;
+  --muted-foreground: #56607A;
+  --accent: #F0E1C2;
+  --accent-foreground: #1A2238;
+  --destructive: #8C2B14;
+  --destructive-foreground: #FBF7EB;
+  --border: #CFC4AE;
+  --input: #FFFFFF;
+  --ring: #B57A2A;
+  --radius: 1rem;
+  --evidence-highlight: #7A8B5C;
+  --confidence-high: #3F6E58;
+  --confidence-medium: #B57A2A;
+  --confidence-low: #8C5D2A;
+  --shadow-ambient: 0 2px 4px rgba(26,34,56,0.05), 0 4px 16px rgba(26,34,56,0.06);
+  --shadow-elevated: 0 10px 28px rgba(26,34,56,0.12), 0 4px 8px rgba(26,34,56,0.06);
+}
+*/
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius: var(--radius);
+  --font-sans: var(--font-sans);
 }
 
-html {
-  background:
-    radial-gradient(circle at top, rgba(245, 199, 152, 0.45), transparent 34%),
-    linear-gradient(180deg, #f8f1e2 0%, #f4ecdf 54%, #efe5d8 100%);
-  color: var(--ink);
-  min-height: 100%;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
-}
-
-a {
-  color: inherit;
-}
-
-button,
-input,
-textarea {
-  font: inherit;
-}
-
-.shell {
-  min-height: 100vh;
-  padding: 24px;
-}
-
-.shell__frame {
-  max-width: 1120px;
-  margin: 0 auto;
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  background: linear-gradient(180deg, rgba(255, 251, 244, 0.98), rgba(255, 248, 239, 0.96));
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-.shell__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: center;
-  padding: 20px 28px;
-  border-bottom: 1px solid var(--line);
-  background: rgba(255, 250, 242, 0.8);
-}
-
-.shell__brand {
-  font-size: 0.82rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.shell__nav {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.shell__nav a {
-  text-decoration: none;
-  padding: 10px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.page {
-  padding: 28px;
-}
-
-.hero,
-.panel {
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--panel-bg);
-  padding: 24px;
-}
-
-.hero {
-  display: grid;
-  gap: 20px;
-}
-
-.hero h1,
-.panel h1,
-.panel h2,
-.panel h3 {
-  margin: 0;
-}
-
-.hero p,
-.panel p,
-.panel li,
-.muted {
-  color: var(--muted);
-}
-
-.grid {
-  display: grid;
-  gap: 20px;
-}
-
-.grid--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.grid--three {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
-}
-
-.field {
-  display: grid;
-  gap: 8px;
-}
-
-.field label,
-.field legend {
-  font-weight: 700;
-}
-
-.field input,
-.field textarea,
-.field select {
-  width: 100%;
-  border: 1px solid rgba(60, 45, 30, 0.18);
-  border-radius: 16px;
-  background: var(--panel-strong);
-  padding: 14px 16px;
-  color: var(--ink);
-}
-
-.field textarea {
-  min-height: 180px;
-  resize: vertical;
-}
-
-.button-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-}
-
-.button {
-  border: 0;
-  border-radius: 999px;
-  padding: 13px 18px;
-  cursor: pointer;
-  background: var(--accent);
-  color: white;
-  font-weight: 700;
-}
-
-.button:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
-.button--secondary {
-  background: transparent;
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-
-.stack {
-  display: grid;
-  gap: 16px;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.72);
-  font-size: 0.95rem;
-}
-
-.status {
-  color: var(--success);
-  font-weight: 700;
-}
-
-.error {
-  color: #8c2b14;
-  font-weight: 700;
-}
-
-.card-list {
-  display: grid;
-  gap: 14px;
-}
-
-.card-link {
-  display: block;
-  text-decoration: none;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.75);
-}
-
-.card-link--button {
-  width: 100%;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-}
-
-.card-link--selected {
-  border-color: rgba(158, 79, 47, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(158, 79, 47, 0.2);
-}
-
-.meta-grid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.meta-grid strong {
-  display: block;
-  margin-bottom: 4px;
-}
-
-.curation-shell {
-  align-items: start;
-}
-
-.curation-grid {
-  align-items: start;
-}
-
-.curation-evidence-card,
-.curation-relationship-card,
-.curation-inline-confirm,
-.curation-dialog {
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 16px;
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.curation-evidence-card {
-  gap: 8px;
-  display: grid;
-}
-
-.curation-inline-confirm {
-  background: rgba(244, 212, 198, 0.45);
-}
-
-.curation-dialog {
-  background: rgba(255, 250, 242, 0.98);
-}
-
-.exploration-grid,
-.exploration-filter-grid {
-  align-items: start;
-}
-
-.exploration-atlas,
-.exploration-timeline {
-  max-height: 520px;
-  overflow: auto;
-}
-
-.exploration-chip-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-
-.exploration-search-meta {
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
-@media (max-width: 720px) {
-  .shell {
-    padding: 12px;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-
-  .shell__header,
-  .page {
-    padding: 18px;
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-height: 100vh;
+    font-family: Georgia, "Times New Roman", serif;
   }
-
-  .grid--two,
-  .grid--three,
-  .meta-grid {
-    grid-template-columns: 1fr;
+  html {
+    @apply font-sans;
+  }
+  a {
+    color: inherit;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
   }
 }
+
+/*
+ * Phase 7 Legacy Class Sweep — complete.
+ * Removed by slice:
+ *   Slice 2: .shell*, .panel, .button, .field, .meta-grid, .status
+ *   Slice 4: .exploration-atlas, .exploration-chip-row, .exploration-timeline, .exploration-detail, .exploration-relationships, .knowledge-fact, .evidence-drawer*
+ *   Slice 5: .curation-workspace, .curation-record*, .curation-detail*, .curation-evidence-card, .curation-inline-confirm*, .curation-dialog*
+ *   Slice 6: .card-link*, .card-link--button, .card-link--selected, .pill, .exploration-grid, .exploration-filter-grid, .exploration-search-meta, .page, .hero, .grid, .grid--two, .grid--three, .button-row, .stack, .card-list, .muted, .error
+ *
+ * Remaining bespoke CSS (NO shadcn equivalent):
+ *   - Palette B :root { ... } token block (ACTIVE)
+ *   - Palette A + C commented reference blocks
+ *   - @theme inline mapping
+ *   - --font-sans Georgia override
+ *   - @layer base resets (box-sizing via Tailwind, body margin/min-height, a/button/input/textarea inheritance)
+ */

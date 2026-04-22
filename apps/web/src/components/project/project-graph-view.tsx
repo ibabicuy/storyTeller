@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { ChevronLeft } from 'lucide-react';
+import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 import type {
@@ -259,57 +259,14 @@ export function ProjectGraphView({ projectId, relationshipList, timeline }: Proj
         </div>
       </div>
 
-      {/* Canvas + optional detail panel — flex row so panel claims space FROM the
-          canvas rather than adding width beyond the container (no overflow). */}
-      <div className="flex gap-4 items-start overflow-hidden min-h-[600px]">
-
-        {/* Detail panel — slides in from the left edge into graph space (D-07, D-08, D-09) */}
-        <AnimatePresence initial={false}>
-          {showPanel ? (
-            <motion.div
-              key="graph-detail-panel"
-              data-testid="graph-detail-panel"
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 340, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-shrink-0 overflow-hidden"
-            >
-              {/* Inner wrapper keeps content at fixed width while the outer animates */}
-              <div className="w-[340px] grid gap-3 pr-2">
-                {/* Back button */}
-                <button
-                  type="button"
-                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit"
-                  onClick={() => { setSelectedNode(null); setSelectedCharacterDetail(null); }}
-                  aria-label="Back to graph"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Back to graph
-                </button>
-
-                {/* Character detail panel (D-08) */}
-                {selectedNode?.recordType !== 'event' ? (
-                  <ProjectCharacterDetail
-                    detail={selectedCharacterDetail}
-                    navigationHistoryDepth={0}
-                    onBack={() => {}}
-                    onEntityClick={() => {}}
-                    onRelationshipEvidenceClick={() => {}}
-                  />
-                ) : null}
-
-                {/* Event detail card (D-08) */}
-                {selectedNode?.recordType === 'event' ? (
-                  <ProjectGraphEventCard event={selectedEventItem} />
-                ) : null}
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-
-        {/* Graph canvas — flex-1 so it shrinks to give the panel its space (D-23, D-24) */}
-        <div className="flex-1 min-w-0 min-h-[600px]">
+      {/* Canvas + optional detail panel (D-07: 60/40 split when panel open) */}
+      <div
+        className={`grid gap-6 items-start ${
+          showPanel ? 'grid-cols-1 lg:grid-cols-[3fr_2fr]' : 'grid-cols-1'
+        }`}
+      >
+        {/* Graph canvas (D-23: pan/zoom native, D-24: min 600px height) */}
+        <div className="min-h-[600px]">
           <ProjectGraphCanvas
             graphData={activeGraphData}
             graphMode={graphMode}
@@ -318,6 +275,52 @@ export function ProjectGraphView({ projectId, relationshipList, timeline }: Proj
             onRegisterFitView={handleRegisterFitView}
           />
         </div>
+
+        {/* Detail panel — slides in beside canvas (D-07, D-08, D-09) */}
+        <AnimatePresence>
+          {showPanel ? (
+            <motion.div
+              key="graph-detail-panel"
+              data-testid="graph-detail-panel"
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 24 }}
+              transition={{ duration: 0.2 }}
+              className="grid gap-4"
+            >
+              {/* Close button (D-09) */}
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium text-muted-foreground">
+                  {selectedNode?.recordType === 'event' ? 'Event details' : 'Character details'}
+                </h3>
+                <button
+                  type="button"
+                  className="rounded-md p-1.5 hover:bg-muted transition-colors"
+                  onClick={() => setSelectedNode(null)}
+                  aria-label="Close detail panel"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Character detail panel: reuse ProjectCharacterDetail (D-08) */}
+              {selectedNode?.recordType !== 'event' ? (
+                <ProjectCharacterDetail
+                  detail={selectedCharacterDetail}
+                  navigationHistoryDepth={0}
+                  onBack={() => {}}
+                  onEntityClick={() => {}}
+                  onRelationshipEvidenceClick={() => {}}
+                />
+              ) : null}
+
+              {/* Event detail card (D-08) */}
+              {selectedNode?.recordType === 'event' ? (
+                <ProjectGraphEventCard event={selectedEventItem} />
+              ) : null}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
 
       {/* Empty state */}
