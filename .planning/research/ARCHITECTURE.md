@@ -1,315 +1,517 @@
-# Architecture Research
+# Architecture: Arc Extraction + Character Conversations
 
-**Domain:** Narrative intelligence platform for story ingestion, extraction, exploration, and correction
-**Researched:** 2026-04-09
-**Confidence:** HIGH
+**Domain:** Narrative Intelligence Platform — v1.1 Story Arcs & Character Conversations
+**Researched:** 2026-05-07
+**Confidence:** HIGH — all findings derived from direct code inspection of the existing codebase
 
-## Standard Architecture
+---
 
-### System Overview
+## Existing Architecture Summary (What Already Exists)
 
-```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                              Experience Layer                               │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  Upload UI   Character/Event Views   Timeline UI   Knowledge View   Review  │
-│       │              │                   │              │              │      │
-├───────┴──────────────┴───────────────────┴──────────────┴──────────────┴──────┤
-│                              Application Layer                              │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  API/BFF   Auth   Project Service   Exploration Service   Review Service    │
-│                                      │                     │                 │
-├──────────────────────────────────────────────────────────────────────────────┤
-│                         Ingestion + Extraction Layer                        │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  Ingest Orchestrator -> Document Parser -> Segmenter -> Extractors          │
-│                                                │           │                │
-│                                                └-> Resolver/Normalizer      │
-│                                                             │               │
-│                                                  Provenance + Confidence    │
-├──────────────────────────────────────────────────────────────────────────────┤
-│                           Canonical Narrative Layer                         │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  Character Store   Event Store   Timeline Builder   Knowledge-State Store   │
-│  Relationship Store   Alias/Entity Resolution   Versioning/Audit            │
-├──────────────────────────────────────────────────────────────────────────────┤
-│                            Projection / Query Layer                         │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  Graph Projection   Search Index   Embeddings/Similarity   Materialized     │
-│                                                         Narrative Views     │
-├──────────────────────────────────────────────────────────────────────────────┤
-│                               Storage Layer                                 │
-├──────────────────────────────────────────────────────────────────────────────┤
-│  Object Storage   Postgres/System of Record   Graph DB or Graph Projection  │
-│  Job Queue/Workflow State   Observability/Evals                             │
-└──────────────────────────────────────────────────────────────────────────────┘
+Before detailing new components, here is what the pipeline actually does today:
+
+```
+SourceDocument
+  → normalization adapter (text / epub / docling)
+  → index_story() → PGVectorStore (per-revision table: data_story_chunk_{revision_id})
+  → retrieve_context_for_extraction() (3 semantic queries: character, event, location_org)
+  → extract_narrative_records() → ExtractionEnvelope { records: [...] }
+      record_type: "character" | "event" | "location" | "organization"
+      attributes_json: arbitrary dict (contains relationships[], knowledgeFacts[], narrativeOrder)
+  → persist_extraction_result() → NarrativeRecord rows (one per extracted entity)
+  → CuratedRecord overlay (created on first curation action, lazy-upserted)
 ```
 
-### Component Responsibilities
+**Key invariant:** `project.active_revision_id` is the single pointer to the canonical dataset. All exploration and curation queries filter by `NarrativeRecord.project_revision_id == project.active_revision_id`.
 
-| Component | Responsibility | Typical Implementation |
-|-----------|----------------|------------------------|
-| Upload + Project UI | Accept story files, show processing status, launch review/exploration | React/Next.js web app |
-| API/BFF | Stable contract for frontend, auth, project scoping, query composition | FastAPI or similar backend monolith |
-| Ingest orchestrator | Runs parse/extract/resolve pipeline reliably, retries long-running jobs, tracks run states | Temporal or queue-backed workflow engine |
-| Document parser + segmenter | Converts files into pages, chapters, scenes, paragraphs, dialogue spans, and chunks with offsets | Unstructured/PDF parser plus custom story-aware segmentation |
-| Extractors | Produce candidate entities, events, relations, time markers, speaker/dialogue, and knowledge transfers | LLM + rules + classical NLP ensemble |
-| Resolver/normalizer | Merges aliases, deduplicates entities, normalizes time/event references, links evidence | Deterministic post-processing service with model assists |
-| Canonical narrative store | Holds editable ground truth for characters, events, relationships, timeline items, and knowledge states | Postgres with explicit schema and audit tables |
-| Projection layer | Builds graph, search, and similarity views from canonical records without becoming the source of truth | Neo4j and/or Postgres graph projection + search index |
-| Review service | Supports manual correction, approval, diffing, provenance inspection, and re-run targeting | Task/review module backed by versioned edits |
-| Exploration service | Serves character pages, timelines, filters, graph traversals, and “what did X know when” queries | Read-optimized queries over materialized projections |
-| Observability + evals | Tracks extraction quality, latency, failures, prompt changes, and regression datasets | Langfuse/OpenTelemetry style tracing and eval datasets |
+**narrativeOrder** is stored as an integer inside `attributes_json` on event records (keyed as `narrativeOrder`, `narrative_order`, or `order`). The exploration service parses it at read time via `_parse_narrative_order()`. This field is the spoiler-boundary anchor.
 
-## Recommended Project Structure
+**knowledgeFacts** are already stored in `attributes_json` on character records and surfaced via `ExplorationKnowledgeFact` contracts in the frontend. The `ProjectKnowledgeSection` component renders them today.
 
-```text
-src/
-├── app/                      # Web routes and UI shells
-│   ├── projects/             # Upload, project home, processing state
-│   ├── characters/           # Character exploration pages
-│   ├── timeline/             # Timeline and event navigation
-│   └── review/               # Manual correction workspace
-├── backend/
-│   ├── api/                  # HTTP handlers and schemas
-│   ├── services/             # Project, exploration, review services
-│   ├── workflows/            # Ingestion/extraction workflow definitions
-│   ├── extraction/           # Parsers, segmenters, extractors, resolvers
-│   ├── domain/               # Canonical narrative models and business rules
-│   ├── projections/          # Graph/search/materialized view builders
-│   └── infra/                # DB, queue, object storage, telemetry adapters
-├── jobs/                     # Batch backfills and reprocessing entrypoints
-├── prompts/                  # Versioned extraction prompts and policies
-├── evals/                    # Golden datasets and scoring harnesses
-└── migrations/               # Relational and graph schema changes
+---
+
+## New Components Required
+
+### 1. New DB Table: `story_arc`
+
+Arcs need their own first-class table. They are not a new `record_type` on `NarrativeRecord` because:
+- Arcs are a grouping construct, not an extracted narrative entity.
+- User-created arcs (manual CRUD) must coexist with AI-detected arcs from the same project.
+- Arc membership is a many-to-many relationship between arcs and event records.
+- Arcs must survive reruns without being wiped by the extraction pipeline.
+
+**Schema:**
+
+```sql
+CREATE TABLE story_arc (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id  UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    description TEXT,
+    -- origin: 'extracted' (AI-detected) or 'manual' (user-created)
+    origin      TEXT NOT NULL DEFAULT 'manual'
+        CHECK (origin IN ('extracted', 'manual')),
+    -- narrative_order span: nullable, set during extraction or derived from member events
+    narrative_order_start  INTEGER,
+    narrative_order_end    INTEGER,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_story_arc_project_id ON story_arc(project_id);
 ```
 
-### Structure Rationale
+**Arc membership join table:**
 
-- **`backend/domain/`:** narrative concepts need a clean canonical model independent of extraction providers.
-- **`backend/extraction/`:** probabilistic logic changes often and should be isolated from user-facing APIs.
-- **`backend/projections/`:** graph/search views should be rebuildable from canonical records.
-- **`app/review/`:** correction is a core workflow, not an admin panel.
-- **`evals/`:** extraction quality will drift unless prompts and models are checked against known stories.
+```sql
+CREATE TABLE story_arc_event (
+    arc_id              UUID NOT NULL REFERENCES story_arc(id) ON DELETE CASCADE,
+    curated_record_id   UUID NOT NULL REFERENCES curated_record(id) ON DELETE CASCADE,
+    -- position within arc (user-controlled ordering)
+    position            INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (arc_id, curated_record_id)
+);
+```
 
-## Architectural Patterns
+Why `curated_record_id` not `narrative_record_id`: The curation layer is the stable surface. Narrative records are revision-scoped and can be replaced on rerun. CuratedRecords survive reruns via the `source_record_id` foreign key chain.
 
-### Pattern 1: Canonical Record + Rebuildable Projections
+### 2. Arc Extraction — Pipeline Extension Point
 
-**What:** Store editable narrative truth in a relational core, then derive graph/search/timeline projections from it.
-**When to use:** Always for v1. This prevents the graph database or vector index from becoming the only copy of user-corrected data.
-**Trade-offs:** Slightly more write complexity, much safer evolution and easier debugging.
+Arc detection runs **after** `persist_extraction_result()` completes and **before** `complete_run()` promotes the revision. This placement ensures all event records with `narrativeOrder` are available.
 
-**Example:**
+**In `ingestion_pipeline.py`, the new step:**
+
+```python
+# After persist_extraction_result(), before complete_run():
+from app.services.arc_extraction.service import extract_and_persist_arcs
+extract_and_persist_arcs(
+    session=session,
+    project_id=run.project_id,
+    project_revision_id=revision.id,
+    story_text=focused_text,
+    extraction=extraction,   # already-parsed ExtractionEnvelope
+)
+```
+
+**`app/services/arc_extraction/service.py`** — new file:
+
+The arc extraction service has two strategies:
+
+1. **Heuristic grouping (primary, no extra LLM call):** Group events by their `narrativeOrder` range using a sliding-window approach. Events with consecutive or near-consecutive `narrativeOrder` values and shared participants cluster into candidate arcs. Name each cluster from its first/last event names. This is fast, deterministic, and avoids a second Ollama round-trip.
+
+2. **LLM-guided grouping (optional, future):** Pass the ordered list of event summaries back to the LLM with a dedicated arc-detection prompt. Gate this behind an environment variable (e.g. `STORYTELLER_ARC_EXTRACTION=llm`). Default is heuristic.
+
+The service writes `story_arc` rows with `origin='extracted'` and creates `story_arc_event` memberships. It does NOT touch `curated_record` directly — arcs reference the curated record layer via `upsert_curated_record_from_source_baseline()`.
+
+**New module structure:**
+
+```
+app/services/arc_extraction/
+    __init__.py
+    service.py          # extract_and_persist_arcs()
+    heuristic.py        # sliding-window grouper
+    persistence.py      # write story_arc + story_arc_event rows
+```
+
+### 3. Arc CRUD API — New Router
+
+**New file: `app/api/arcs.py`**
+
+```
+GET  /api/projects/{project_id}/arcs                              list arcs
+POST /api/projects/{project_id}/arcs                              create manual arc
+PATCH /api/projects/{project_id}/arcs/{arc_id}                   rename / update description
+DELETE /api/projects/{project_id}/arcs/{arc_id}                  delete arc (not its events)
+
+POST /api/projects/{project_id}/arcs/{arc_id}/events             add event to arc
+DELETE /api/projects/{project_id}/arcs/{arc_id}/events/{id}      remove event from arc
+PATCH  /api/projects/{project_id}/arcs/{arc_id}/events/{id}      reorder (update position)
+```
+
+Register in `app/main.py`:
+```python
+from app.api.arcs import router as arcs_router
+app.include_router(arcs_router)
+```
+
+### 4. Character Conversation Service — New Module
+
+**New file: `app/services/conversation/service.py`**
+
+The conversation service assembles context and calls the LLM in streaming mode.
+
+**Context assembly algorithm:**
+
+```python
+def assemble_character_context(
+    session: Session,
+    *,
+    project_id: UUID,
+    character_record_id: UUID,
+    boundary_narrative_order: int | None,
+) -> str:
+    # 1. Load the character's CuratedRecord (canonical_name, summary, attributes_json)
+    # 2. Extract knowledgeFacts from attributes_json
+    #    If boundary_narrative_order is set: keep facts where
+    #    fact.narrativeOrder <= boundary_narrative_order OR fact has no narrativeOrder
+    # 3. Load events where character is in participants[]
+    #    Filter by narrativeOrder <= boundary_narrative_order (if set)
+    # 4. Load character's relationship list from attributes_json
+    # 5. Assemble as structured text for the system prompt
+```
+
+The context assembly queries `NarrativeRecord` (filtered by `project_revision_id == project.active_revision_id`) and `CuratedRecord`. No new tables needed.
+
+**System prompt template:**
+
+```
+You are {character.canonical_name} from a story.
+
+Your background:
+{character.summary}
+
+What you know about the world (up to event order {boundary_narrative_order}):
+{filtered_knowledge_facts}
+
+Events you have participated in (up to order {boundary_narrative_order}):
+{participant_events}
+
+Your relationships:
+{relationship_list}
+
+You speak only from this character's perspective and knowledge. You do not reveal
+information the character would not have known at this narrative moment. Respond
+in first person as this character.
+```
+
+**Streaming endpoint:**
+
+```
+POST /api/projects/{project_id}/characters/{record_id}/conversation
+Body: {
+  message: string,
+  boundary_narrative_order?: number | null,   null = no spoiler restriction
+  conversation_history?: [{role, content}]    prior turns for multi-turn
+}
+Response: text/event-stream (SSE)
+```
+
+FastAPI supports SSE via `StreamingResponse` with `media_type="text/event-stream"`. The Ollama provider's `/api/generate` endpoint accepts `"stream": true` and returns newline-delimited JSON. The conversation service reads the stream and re-emits SSE `data:` lines.
+
+**New files:**
+
+```
+app/services/conversation/
+    __init__.py
+    service.py           # assemble_character_context(), stream_conversation()
+    context_builder.py   # pure functions: filter facts by narrative_order, build prompt
+    ollama_provider.py   # streaming Ollama call -> generator of text chunks
+app/api/conversation.py  # FastAPI route, StreamingResponse wrapper
+```
+
+### 5. Frontend Components — What Gets Added vs Extended
+
+**New tab in `ProjectExplorationWorkspace`:**
+- Add `"arcs"` to the `ExplorationView` union type.
+- Add a new `TabsTrigger` with a Layers icon and `"Arcs"` label.
+- New `ProjectArcsView` component: renders arc list (grouped by origin), allows arc selection, shows member events ordered by position.
+
+**Extended character detail:**
+- `ProjectCharacterDetail` gets a "Chat" button that opens a new `ProjectConversationPanel` component.
+- `ProjectConversationPanel` is a sheet/drawer containing: a message input, conversation history display, and a `narrativeBoundaryOrder` selector (picker populated from the project's timeline events).
+
+**New `ProjectConversationPanel` component:**
+- Renders a chat interface with streaming support using the Fetch API's `ReadableStream`.
+- SSE is consumed by reading the response body as a stream, not via `EventSource`, because `EventSource` does not support POST bodies. Use `fetch()` + `response.body.getReader()`.
+
+**New API client functions in `projects.ts`:**
+- `createProjectArc(projectId, body)` / `updateProjectArc(...)` / `deleteProjectArc(...)`
+- `addEventToArc(projectId, arcId, body)` / `removeEventFromArc(...)`
+- `streamCharacterConversation(projectId, characterId, body)` -> returns `ReadableStream`
+
+**New contracts in `contracts.ts`:**
 ```typescript
-type CharacterRecord = {
-  id: string;
-  projectId: string;
-  displayName: string;
-  aliases: string[];
-  description: string | null;
-  sourceStatus: "extracted" | "reviewed" | "user_edited";
-  version: number;
-};
+export interface StoryArcResponse {
+  arcId: string;
+  name: string;
+  description?: string | null;
+  origin: "extracted" | "manual";
+  narrativeOrderStart?: number | null;
+  narrativeOrderEnd?: number | null;
+  eventCount: number;
+}
 
-type CharacterProjectionJob = {
-  characterId: string;
-  rebuildGraph: true;
-  rebuildSearch: true;
-};
+export interface ConversationMessageRequest {
+  message: string;
+  boundaryNarrativeOrder?: number | null;
+  conversationHistory?: Array<{ role: "user" | "assistant"; content: string }>;
+}
 ```
 
-### Pattern 2: Candidate Extraction Followed by Resolution
+---
 
-**What:** Never write raw model output directly into the canonical narrative model. First create candidates with evidence and confidence, then resolve them into canonical objects.
-**When to use:** Entity extraction, event extraction, timeline inference, speaker attribution, and knowledge transfer detection.
-**Trade-offs:** More moving parts, but it sharply reduces corruption from duplicate entities and contradictory events.
+## Modified Components
 
-**Example:**
+| Component | Change | Reason |
+|-----------|--------|--------|
+| `ingestion_pipeline.py` | Add arc extraction step after `persist_extraction_result()`, before `complete_run()` | Arc detection needs extracted events persisted first |
+| `app/main.py` | Register `arcs_router` and `conversation_router` | New route modules |
+| `app/db/models.py` | Add `StoryArc` and `StoryArcEvent` SQLAlchemy models | DB-layer representation of new tables |
+| `alembic/versions/` | New migration `0003_story_arcs.py` | Add `story_arc` and `story_arc_event` tables |
+| `project-exploration-workspace.tsx` | Add `"arcs"` to `ExplorationView` union and `TabsList` | Surface arc exploration |
+| `project-character-detail.tsx` | Add "Chat" button that opens `ProjectConversationPanel` | Conversation entry point from character detail |
+| `project-timeline-view.tsx` | Add arc membership badge to each event card | Show which arc(s) each event belongs to |
+| `contracts.ts` | Add `StoryArcResponse`, `ConversationMessageRequest`, arc CRUD types | Type-safe API contracts for new endpoints |
+| `projects.ts` (API client) | Add arc CRUD functions and `streamCharacterConversation` | Wire new endpoints to frontend |
+
+---
+
+## Knowledge-Boundary Scoping: Exact Approach
+
+The boundary filter uses `narrativeOrder` as the integer fence. Here is the exact algorithm:
+
+**For knowledge facts:** Each fact in `attributes_json.knowledgeFacts[]` may carry a `narrativeOrder` field. The context builder keeps a fact if:
+- `fact.narrativeOrder` is absent/null (general character knowledge, always visible), OR
+- `fact.narrativeOrder <= boundary_narrative_order`
+
+**For events:** Filter `NarrativeRecord` rows of type `"event"` where:
+- The character's `canonical_name` (or alias) appears in `attributes_json.participants[]`, AND
+- `COALESCE((attributes_json->>'narrativeOrder')::int, 0) <= boundary_narrative_order`
+
+This is a SQLAlchemy query using JSON cast, not Python-side filtering, because event counts can be large:
+
+```python
+from sqlalchemy import cast, Integer, func
+
+session.scalars(
+    select(NarrativeRecord)
+    .where(NarrativeRecord.project_revision_id == revision_id)
+    .where(NarrativeRecord.record_type == "event")
+    .where(
+        func.coalesce(
+            cast(NarrativeRecord.attributes_json["narrativeOrder"].astext, Integer),
+            0
+        ) <= boundary_narrative_order
+    )
+)
+```
+
+Participant filtering happens in Python after the DB query (JSON array containment is feasible via Postgres `@>` for larger datasets but SQL is sufficient for v1.1 volumes).
+
+**Boundary entry points in the UI:**
+- From character detail: user picks a `narrativeOrder` value from a dropdown populated by timeline events.
+- From an event card: the event's own `narrativeOrder` is passed as the boundary ("what did this character know as of this event?").
+- From an arc: the arc's `narrative_order_end` is passed as the boundary ("what did this character know by the end of this arc?").
+
+---
+
+## Streaming Architecture
+
+Ollama `/api/generate` with `"stream": true` returns newline-delimited JSON where each line is `{"response": "token", "done": false}` until `{"done": true}`.
+
+The existing Ollama provider uses synchronous `urllib.request`. For streaming, use `httpx` (already a transitive dependency in the Python environment) — `httpx.stream("POST", url, json=payload)` returns a context manager that yields response lines.
+
+The FastAPI endpoint wraps this in a `StreamingResponse`:
+
+```python
+from fastapi.responses import StreamingResponse
+
+@router.post("/api/projects/{project_id}/characters/{record_id}/conversation")
+def stream_conversation(project_id: str, record_id: str, body: ConversationRequest, session=Depends(get_session)):
+    context = assemble_character_context(session, ...)
+
+    def event_generator():
+        for chunk in stream_ollama_conversation(context=context, message=body.message, history=body.conversation_history):
+            yield f"data: {json.dumps({'content': chunk})}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+```
+
+The frontend reads this with:
+
 ```typescript
-type EventCandidate = {
-  id: string;
-  textSpanId: string;
-  label: "MEETING" | "BATTLE" | "DISCOVERY";
-  participants: string[];
-  timeHint: string | null;
-  confidence: number;
-};
-
-type ResolvedEvent = {
-  id: string;
-  canonicalLabel: string;
-  evidenceCandidateIds: string[];
-  occursAfterEventId: string | null;
-};
+const response = await fetch(url, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+const reader = response.body!.getReader();
+const decoder = new TextDecoder();
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  const lines = decoder.decode(value).split("\n");
+  for (const line of lines) {
+    if (line.startsWith("data: ") && !line.includes("[DONE]")) {
+      const parsed = JSON.parse(line.slice(6));
+      appendToConversation(parsed.content);
+    }
+  }
+}
 ```
 
-### Pattern 3: Human-in-the-Loop Review with Provenance
+`EventSource` is NOT used — it only supports GET requests without bodies.
 
-**What:** Every character, event, relation, and timeline placement should keep links back to source spans, extraction runs, and user edits.
-**When to use:** Always. Manual correction is a product requirement, and provenance is what makes review efficient instead of guesswork.
-**Trade-offs:** More schema fields and audit data, but essential for trust and for targeted reprocessing.
+---
 
-**Example:**
-```typescript
-type ProvenanceLink = {
-  objectType: "character" | "event" | "relationship" | "knowledge_state";
-  objectId: string;
-  sourceDocumentId: string;
-  sourceSpanStart: number;
-  sourceSpanEnd: number;
-  extractionRunId: string;
-  editedByUserId: string | null;
-};
+## Data Flow Diagrams
+
+### Arc Extraction Flow
+
+```
+ingestion_pipeline.execute_processing_run()
+  -> persist_extraction_result()          [existing: writes NarrativeRecord rows]
+  -> extract_and_persist_arcs()           [NEW]
+       -> heuristic grouper reads events from ExtractionEnvelope (already in memory)
+       -> groups by narrativeOrder proximity + shared participants
+       -> upsert_curated_record_from_source_baseline() for each event [existing helper]
+       -> writes story_arc rows (origin='extracted')
+       -> writes story_arc_event rows keyed on curated_record_id
+  -> complete_run()                       [existing: promotes revision]
 ```
 
-### Pattern 4: Story-Aware Segmentation Before LLM Extraction
+### Character Conversation Flow
 
-**What:** Split documents into chapters/scenes/dialogue blocks before extraction instead of feeding arbitrary token windows.
-**When to use:** Long fiction, scripts, and story bibles where chronology, speaker turns, and scene boundaries matter.
-**Trade-offs:** Requires custom heuristics, but improves extraction coherence and makes timeline/event review understandable.
+```
+Frontend: user clicks "Chat" on character detail
+  -> POST /api/projects/{pid}/characters/{rid}/conversation
+       Body: { message, boundaryNarrativeOrder, conversationHistory }
 
-## Data Flow
+Backend conversation endpoint:
+  -> load character CuratedRecord (name, summary, attributes_json)
+  -> load knowledgeFacts filtered by narrativeOrder <= boundary
+  -> load participant events filtered by narrativeOrder <= boundary
+  -> load relationship list from attributes_json
+  -> build system prompt from assembled context
+  -> call Ollama /api/generate (stream=true) with system prompt + user message + history
+  -> StreamingResponse: emit SSE data: lines as Ollama tokens arrive
 
-### Request Flow
-
-```text
-[User uploads story]
-    ↓
-[API/BFF]
-    ↓
-[Object storage + project record]
-    ↓
-[Ingest orchestrator]
-    ↓
-[Parser -> segmenter -> candidate extractors]
-    ↓
-[Resolver/normalizer]
-    ↓
-[Canonical narrative store]
-    ↓
-[Projection builders]
-    ↓
-[Character / event / timeline / knowledge queries]
-    ↓
-[Exploration UI + review workspace]
+Frontend:
+  -> fetch() + ReadableStream reader
+  -> append tokens to conversation display as they arrive
 ```
 
-### Correction Flow
+### Arc Management Flow (User-Created)
 
-```text
-[User edits character/event/timeline item]
-    ↓
-[Review service validates change]
-    ↓
-[Canonical record version bumped + audit row written]
-    ↓
-[Affected projections invalidated]
-    ↓
-[Graph/search/materialized views rebuilt]
-    ↓
-[Updated exploration views rendered]
+```
+Frontend: user creates arc in ProjectArcsView
+  -> POST /api/projects/{pid}/arcs  { name, description }
+  -> 201 Created with StoryArcResponse
+
+Frontend: user adds event to arc
+  -> POST /api/projects/{pid}/arcs/{arcId}/events  { curatedRecordId }
+  -> 201 Created
+
+Frontend: user renames arc
+  -> PATCH /api/projects/{pid}/arcs/{arcId}  { name }
+  -> 200 OK with updated StoryArcResponse
 ```
 
-### Key Data Flows
+---
 
-1. **Document ingestion:** raw file -> parsed structural elements -> story-aware chunks with offsets and metadata.
-2. **Narrative extraction:** chunks -> candidate entities/events/relations/knowledge transfers -> resolved canonical objects.
-3. **Exploration queries:** canonical objects -> read models tuned for character pages, timeline filters, and knowledge views.
-4. **Manual correction:** user edits canonical objects directly -> projections regenerate downstream.
-5. **Targeted reprocessing:** model or prompt change -> rerun extraction only for affected objects/spans while preserving manual overrides.
+## Build Order (Phase Sequence Rationale)
 
-## Suggested Build Order
+### Phase 1: DB + Arc Extraction Pipeline
 
-1. **Canonical data model + provenance first**
-   - Define projects, documents, source spans, characters, events, relationships, timeline placements, knowledge states, edit history.
-   - Reason: if this layer is wrong, every later view and correction workflow becomes unstable.
+**What:** Alembic migration for `story_arc` + `story_arc_event` tables; `StoryArc`/`StoryArcEvent` SQLAlchemy models; `app/services/arc_extraction/` module with heuristic grouper; pipeline wired in `ingestion_pipeline.py`.
 
-2. **Ingestion pipeline second**
-   - Implement upload, parsing, segmentation, workflow state, and extraction-run tracking before sophisticated extraction.
-   - Reason: reliable ingestion is the backbone; you need repeatable runs and stored evidence before tuning model quality.
+**Why first:** The arc data model is the dependency everything else needs. The extraction pipeline runs in the background worker so it does not block UI work. Getting arcs into the DB from existing projects (via rerun) validates the grouper before building UI around it.
 
-3. **Character/event extraction plus review third**
-   - Start with candidate extraction, resolution, and a manual correction UI for the highest-value objects.
-   - Reason: reviewable mediocre extraction is better than opaque “smart” extraction.
+**Dependency:** Must complete before Phase 2 (Arc API) and Phase 4 (Timeline arc badges).
 
-4. **Timeline and knowledge-state projections fourth**
-   - Build ordering, event linking, “who knew what when”, and narrative views only after canonical events are editable.
-   - Reason: these views compound upstream errors and should sit on corrected data.
+### Phase 2: Arc CRUD API
 
-5. **Graph/search optimization fifth**
-   - Add graph database, embeddings, and richer exploration queries once the canonical model is stable.
-   - Reason: premature graph-first design usually hardens bad extraction decisions.
+**What:** `app/api/arcs.py` router with all arc and arc-event endpoints; Pydantic schemas; register in `main.py`.
 
-## Scaling Considerations
+**Why second:** Arc API is a prerequisite for both the arc UI (Phase 3) and for the conversation boundary-picker (Phase 4) which exposes arc endpoints as selectable boundaries.
 
-| Scale | Architecture Adjustments |
-|-------|--------------------------|
-| 0-1k users | Single backend service, Postgres as source of truth, object storage, async worker queue; graph can be deferred or built as Postgres projection |
-| 1k-100k users | Separate workflow workers from API, add read models/materialized views, move heavy extraction to dedicated worker pools, add graph/search stores |
-| 100k+ users | Partition by project/tenant, isolate extraction compute, introduce event-driven rebuilds, shard search/graph workloads, stronger observability/eval automation |
+**Dependency:** Requires Phase 1 (models/tables).
 
-### Scaling Priorities
+### Phase 3: Arcs Tab UI
 
-1. **First bottleneck:** extraction latency/cost. Fix with queue-based orchestration, batching, caching, and targeted reruns.
-2. **Second bottleneck:** exploration query complexity. Fix with read-optimized projections instead of live joins across every canonical table.
+**What:** `ProjectArcsView` component; "Arcs" tab added to `ProjectExplorationWorkspace`; arc CRUD client functions; arc contracts in `contracts.ts`.
 
-## Anti-Patterns
+**Why third:** Self-contained UI slice that only consumes the Arc API. No streaming. Provides immediate user value and validates the arc data model before the more complex conversation feature.
 
-### Anti-Pattern 1: Graph-First Source of Truth
+**Dependency:** Requires Phase 2 (Arc API).
 
-**What people do:** Write extracted entities and events directly into Neo4j and edit them there.
-**Why it's wrong:** hard to version, hard to diff user edits, hard to rebuild cleanly after extraction changes.
-**Do this instead:** keep Postgres canonical records plus audit history, then project into graph/search stores.
+### Phase 4: Conversation Backend
 
-### Anti-Pattern 2: Raw LLM Output Becomes Product Data
+**What:** `app/services/conversation/` module (context builder, Ollama streaming provider); `app/api/conversation.py` streaming endpoint; `httpx` added as explicit dependency if not already present.
 
-**What people do:** Trust JSON output from one extraction pass as final truth.
-**Why it's wrong:** duplicates, inconsistent aliases, unstable schemas, and impossible review reasoning.
-**Do this instead:** candidate -> resolution -> canonical record -> projection.
+**Why fourth:** The context assembly logic (filtering by narrativeOrder) is the correctness-critical piece of v1.1. Isolating it in a backend phase allows testing the context assembly and streaming in isolation (e.g., via curl or pytest) before wiring the frontend.
 
-### Anti-Pattern 3: Manual Correction as a Separate Admin Tool
+**Dependency:** Requires Phase 1 (arc tables exist for arc-as-boundary entry point). Does NOT require Phase 3 (arc UI) since character and event entry points work independently.
 
-**What people do:** Build exploration first and postpone correction to an ops-only screen.
-**Why it's wrong:** users cannot trust or improve the system; roadmap stalls when extraction errors surface.
-**Do this instead:** embed edit, approve, reject, merge, and evidence inspection directly in normal exploration flows.
+### Phase 5: Conversation UI
 
-## Integration Points
+**What:** `ProjectConversationPanel` component (sheet/drawer); "Chat" button on `ProjectCharacterDetail`; `streamCharacterConversation()` API client; `narrativeBoundaryOrder` selector; conversation history state management.
 
-### External Services
+**Why fifth:** Frontend for the streaming endpoint. Streaming SSE consumption via `fetch()` + `ReadableStream` is the only novel frontend pattern — state management, shadcn drawer, and motion animations follow established project patterns.
 
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| File parsing / document partitioning | Async ingestion adapter | Favor tools that preserve page/span metadata and chunk provenance |
-| LLM extraction provider | Worker-side provider abstraction | Keep prompts versioned and output normalized before persistence |
-| Graph database | Downstream projection sink | Optional for v1 if Postgres can serve early graph-like views |
-| Search / embeddings | Downstream projection sink | Useful for semantic lookup, not a replacement for canonical narrative data |
-| Observability / evals | Trace and dataset instrumentation around extraction runs | Needed to compare prompt/model revisions and catch regressions |
+**Dependency:** Requires Phase 4 (conversation backend).
 
-### Internal Boundaries
+### Phase 6 (optional v1.1 polish): Timeline Arc Badges
 
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| API/BFF ↔ domain services | Direct service calls | Keep frontend contract stable while internals evolve |
-| Domain services ↔ workflows | Commands + persisted run state | Workflow layer handles retries and long-running steps |
-| Extraction ↔ canonical domain | Candidate DTOs only | Prevent extraction code from mutating canonical tables directly |
-| Canonical domain ↔ projections | Events/jobs | Rebuildable, idempotent projections are mandatory |
-| Review service ↔ exploration service | Shared read models over canonical data | Same objects, different UX modes |
+**What:** Arc membership badges on timeline event cards; arc filter option in `ProjectExplorationFilters`; arc endpoint shown as boundary option in conversation panel.
+
+**Why last:** Enhancement that enriches existing surfaces but is not required for the core arc/conversation value.
+
+---
+
+## Integration Points Summary
+
+| New Feature | Integrates With | Integration Method |
+|-------------|----------------|--------------------|
+| Arc extraction | `ingestion_pipeline.execute_processing_run()` | New call after `persist_extraction_result()`, before `complete_run()` |
+| Arc extraction | `ExtractionEnvelope` (already in memory) | Read `records` to find events; no second DB query needed |
+| Arc extraction | `upsert_curated_record_from_source_baseline()` | Lazily creates CuratedRecord for each event so `story_arc_event.curated_record_id` is stable |
+| Arc CRUD API | `project.active_revision_id` | Arc membership via the `curated_record` layer, which is revision-stable |
+| Conversation context | `CuratedRecord.attributes_json` | `knowledgeFacts[]`, `relationships[]` read directly |
+| Conversation context | `NarrativeRecord` (event type) | Filter by `participants[]` and `narrativeOrder <= boundary` |
+| Conversation streaming | Ollama `/api/generate` | Same base URL as extraction (`STORYTELLER_OLLAMA_BASE_URL`); `stream=true` |
+| Conversation endpoint | FastAPI `StreamingResponse` | `media_type="text/event-stream"` |
+| Arc UI | `ProjectExplorationWorkspace` | Add `"arcs"` to `ExplorationView`, new tab trigger and content |
+| Conversation UI | `ProjectCharacterDetail` | Add "Chat" button, open `ProjectConversationPanel` drawer |
+| Boundary selector | `ExplorationTimelineItemResponse.narrativeOrder` | Populate boundary picker from timeline data already fetched in workspace |
+
+---
+
+## What Does NOT Change
+
+- The `NarrativeRecord` schema (no new `record_type` for arcs).
+- The `CuratedRecord` schema (no new columns; arcs reference curated records via the join table).
+- The `ProcessingRun.stage` enum — arc extraction is a silent sub-step of the existing `"extracting"` stage, not a new named stage.
+- The `ExtractionEnvelope` / extraction types — arc extraction reads the already-parsed envelope, does not extend it.
+- The LlamaIndex/pgvector indexing path — conversation context is assembled from curated and narrative records via SQL, not vector retrieval. (Vector retrieval remains for the RAG query surface, a separate v1.1 requirement.)
+- The spoiler-boundary filter in `project_exploration.py` (`_within_spoiler_boundary()`) — unchanged; arc filtering is additive.
+
+---
+
+## Risks
+
+**Risk 1: Arc extraction on reruns**
+On rerun, new extracted arcs are created. Old `origin='extracted'` arcs are not automatically removed. Decision needed: delete-and-reinsert `origin='extracted'` arcs for the project on each rerun, while leaving `origin='manual'` arcs untouched. This must be done as the first step of `extract_and_persist_arcs()`, before inserting new rows.
+
+**Risk 2: `story_arc_event.curated_record_id` stability across reruns**
+On rerun, new `NarrativeRecord` rows are created with new IDs. `CuratedRecord` rows survive, but their `source_record_id` FK points to the now-stale `NarrativeRecord`. This is the same issue that exists today for all manual curation on rerun and is accepted tech debt. Arc event memberships for manual arcs will become stale when source records change. Mitigation for v1.1: treat this as the same accepted risk; document it and revisit if rerun-after-curation becomes a core workflow.
+
+**Risk 3: Sync streaming blocks the event loop**
+A sync `StreamingResponse` generator blocks the FastAPI event loop for the duration of each streaming conversation. For v1.1 (local Ollama, single user), this is acceptable. If concurrent use grows, switch the generator to use `asyncio`-native `httpx.AsyncClient` with `async for` iteration.
+
+**Risk 4: Conversation history size growth**
+Passing full conversation history on each turn grows the Ollama prompt linearly. Cap history at the last 10 turns server-side, not client-side.
+
+---
 
 ## Sources
 
-- Project context: [.planning/PROJECT.md](/Users/ivanbabicsmereka/workspace/storyTeller/.planning/PROJECT.md)
-- Neo4j data modeling guidance: https://neo4j.com/docs/getting-started/data-modeling/
-- Neo4j modeling designs and intermediate node patterns: https://neo4j.com/docs/getting-started/data-modeling/modeling-designs/
-- Temporal durable workflow overview: https://docs.temporal.io/
-- Unstructured ingestion overview and document partitioning pipeline: https://docs.unstructured.io/open-source/ingest/overview
-- spaCy pipeline architecture: https://spacy.io/api/
-- spaCy rule-based extraction components (`EntityRuler`, `SpanRuler`): https://spacy.io/api/entityruler/ and https://spacy.io/api/spanruler
-- spaCy knowledge base / entity linking concepts: https://spacy.io/api/kb/
-- Label Studio open-source labeling/review platform: https://labelstud.io/
-- Langfuse evaluation overview: https://langfuse.com/docs/evaluation/overview
-- Event-centric narrative graph paper (supports timeline/event-graph layer): https://pubmed.ncbi.nlm.nih.gov/37128597/
+All findings are HIGH confidence from direct code inspection of the existing codebase:
 
----
-*Architecture research for: narrative intelligence platform*
-*Researched: 2026-04-09*
+- `services/api/app/db/models.py` — existing table schema confirmed
+- `services/api/app/services/ingestion_pipeline.py` — pipeline stages and extension point confirmed
+- `services/api/app/services/extraction/types.py` — `ExtractionEnvelope` structure confirmed
+- `services/api/app/services/extraction/persistence.py` — persistence pattern confirmed
+- `services/api/app/services/indexing/service.py` — LlamaIndex/pgvector integration confirmed
+- `services/api/app/api/retrieval.py` — SSE/streaming endpoint reference pattern confirmed
+- `services/api/app/repositories/project_curation.py` — `CuratedRecord` overlay, `knowledgeFacts`, `relationships` patterns confirmed
+- `services/api/app/services/project_exploration.py` — `_parse_narrative_order()`, `_within_spoiler_boundary()` confirmed
+- `apps/web/src/lib/api/contracts.ts` — `ExplorationKnowledgeFact`, `narrativeOrder` contracts confirmed
+- `apps/web/src/components/project/project-exploration-workspace.tsx` — tab structure and `ExplorationView` union confirmed
+- `apps/web/src/components/project/project-character-detail.tsx` — character detail layout and extension point confirmed
