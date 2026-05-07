@@ -464,6 +464,55 @@ class ExplorationSearchResponse(CamelModel):
     filters: ExplorationFilterMetadataResponse
 
 
+class ExplorationRelationshipItemResponse(CamelModel):
+    relationship_id: str = Field(
+        validation_alias="relationshipId",
+        serialization_alias="relationshipId",
+    )
+    source_record_id: str = Field(
+        validation_alias="sourceRecordId",
+        serialization_alias="sourceRecordId",
+    )
+    source_canonical_name: str = Field(
+        validation_alias="sourceCanonicalName",
+        serialization_alias="sourceCanonicalName",
+    )
+    source_record_type: NarrativeRecordType = Field(
+        default="character",
+        validation_alias="sourceRecordType",
+        serialization_alias="sourceRecordType",
+    )
+    target_record_id: str = Field(
+        validation_alias="targetRecordId",
+        serialization_alias="targetRecordId",
+    )
+    target_canonical_name: str = Field(
+        validation_alias="targetCanonicalName",
+        serialization_alias="targetCanonicalName",
+    )
+    target_record_type: NarrativeRecordType = Field(
+        default="character",
+        validation_alias="targetRecordType",
+        serialization_alias="targetRecordType",
+    )
+    relationship_type: str = Field(
+        validation_alias="relationshipType",
+        serialization_alias="relationshipType",
+    )
+    summary: str | None = None
+    evidence_count: int = Field(
+        default=0,
+        validation_alias="evidenceCount",
+        serialization_alias="evidenceCount",
+    )
+    evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
+
+
+class ExplorationRelationshipListResponse(CamelModel):
+    items: list[ExplorationRelationshipItemResponse] = Field(default_factory=list)
+    filters: ExplorationFilterMetadataResponse
+
+
 class NarrativeRecordListItemResponse(CamelModel):
     record_type: NarrativeRecordType = Field(
         validation_alias="recordType",
