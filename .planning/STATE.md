@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Story Arcs & Character Conversations
-status: in-progress
-stopped_at: "Roadmap created — ready to plan Phase 10"
-last_updated: "2026-05-07T00:00:00Z"
-last_activity: "2026-05-07 -- v1.1 roadmap created (Phases 10–15)"
+status: executing
+stopped_at: Roadmap created — ready to plan Phase 10
+last_updated: "2026-05-07T15:00:55.173Z"
+last_activity: 2026-05-07 -- Phase 10 planning complete
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 3
   completed_plans: 0
   percent: 0
 ---
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (updated 2026-05-07)
 
 Phase: 10 of 15 (Arc Data Foundation)
 Plan: — (not yet planned)
-Status: Ready to plan
-Last activity: 2026-05-07 — v1.1 roadmap created; Phases 10–15 defined
+Status: Ready to execute
+Last activity: 2026-05-07 -- Phase 10 planning complete
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -39,6 +39,7 @@ Progress: [░░░░░░░░░░] 0%
 All key decisions logged in PROJECT.md Key Decisions table.
 
 Recent decisions affecting current work:
+
 - Heuristic arc grouper as default; LLM grouper gated behind STORYTELLER_ARC_EXTRACTION=llm env flag
 - Arc re-extraction deletes only origin='extracted' rows; origin='manual' arcs are never overwritten
 - Boundary enforcement is a hard SQL WHERE on chronological_order — not prompt-only
