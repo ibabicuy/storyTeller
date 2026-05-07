@@ -46,7 +46,12 @@ Full phase details: `.planning/milestones/v1.0-ROADMAP.md`
   2. Events in a processed story have a `chronological_order` value extracted from in-world time markers, distinct from their narrative position
   3. An event can belong to multiple arcs simultaneously via `story_arc_event` rows with no data integrity errors
   4. Re-processing a story replaces auto-extracted arcs without deleting manually created arcs (origin field enforced)
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 10-01-PLAN.md — Test stubs (Wave 0 Nyquist: 7 failing test stubs for ARC-01, ARC-03, ARC-08)
+- [ ] 10-02-PLAN.md — Schema migration (0003_arc_data_foundation) + SQLAlchemy models (StoryArc, StoryArcEvent, chronological_order)
+- [ ] 10-03-PLAN.md — Arc extraction service (heuristic + LLM grouper) + pipeline hook + [BLOCKING] migration apply
 
 ### Phase 11: Arc CRUD API
 **Goal**: Users can manage arcs programmatically — the full API surface for arc and event-membership operations is available and tested
@@ -118,7 +123,7 @@ Full phase details: `.planning/milestones/v1.0-ROADMAP.md`
 | 7. UI Polish & Interactivity | v1.0 | 6/6 | Complete | 2026-04-11 |
 | 8. Graph Visualization | v1.0 | 3/3 | Complete | 2026-04-11 |
 | 9. Story Indexing with LlamaIndex | v1.0 | 4/4 | Complete | 2026-04-21 |
-| 10. Arc Data Foundation | v1.1 | 0/? | Not started | - |
+| 10. Arc Data Foundation | v1.1 | 0/3 | Not started | - |
 | 11. Arc CRUD API | v1.1 | 0/? | Not started | - |
 | 12. Arc Exploration UI | v1.1 | 0/? | Not started | - |
 | 13. Conversation Backend | v1.1 | 0/? | Not started | - |
