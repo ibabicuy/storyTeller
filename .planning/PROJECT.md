@@ -4,6 +4,16 @@
 
 Narrative Intelligence Platform is a web-based story analysis product for fans and lore explorers who want to turn books, scripts, and story documents into structured, explorable story maps. v1.0 ships with story upload, AI extraction (characters, events, locations, organizations, relationships), manual curation, visual exploration (character atlas, timeline, evidence-backed detail, relationship graph, knowledge states), and a 2D/3D interactive force-directed graph.
 
+## Current Milestone: v1.1 Story Arcs & Character Conversations
+
+**Goal:** Users can extract and organize story arcs, then have grounded in-character conversations scoped to a narrative moment.
+
+**Target features:**
+- Arc extraction — AI auto-detects arcs during processing; arcs surface in timeline and exploration
+- Arc management — users create, rename, and group events into arcs manually
+- Character conversations — chat with a character persona from character detail, specific event, or arc entry points
+- Knowledge-bounded responses — character answers only from what they knew up to the selected event/arc endpoint; grounded in extracted events, relationships, and knowledge facts
+
 ## Core Value
 
 Make complex fictional narratives explorable and understandable by turning raw story text into a living story graph that users can inspect and refine.
@@ -21,6 +31,10 @@ Make complex fictional narratives explorable and understandable by turning raw s
 
 ### Active
 
+- [ ] Users can extract and browse story arcs — narrative groupings of events auto-detected during processing.
+- [ ] Users can manually create, rename, and group events into arcs.
+- [ ] Users can start an in-character conversation with a story character from their detail page, a specific event, or an arc.
+- [ ] Character conversation responses are grounded in the character's extracted knowledge state scoped to a chosen narrative boundary.
 - [ ] Users can query grounded story facts in natural language and receive cited answers (RAG pipeline exists; query surface not yet exposed).
 - [ ] Extraction quality improves by using indexed story context during LLM extraction calls (pipeline wired but not active by default).
 
@@ -75,4 +89,4 @@ v1.0 shipped 2026-04-22 after 13 days, 9 phases, 30 plans.
 This document evolves at phase transitions and milestone boundaries.
 
 ---
-*Last updated: 2026-04-22 after v1.0 milestone*
+*Last updated: 2026-05-07 after v1.1 milestone start*

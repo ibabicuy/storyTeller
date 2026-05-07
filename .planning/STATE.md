@@ -1,46 +1,36 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: MVP
-status: complete
-stopped_at: "v1.0 milestone archived"
-last_updated: "2026-04-22T00:00:00Z"
-last_activity: "2026-04-22 -- v1.0 milestone complete; all 9 phases, 30 plans shipped"
+milestone: v1.1
+milestone_name: Story Arcs & Character Conversations
+status: in-progress
+stopped_at: "Defining requirements"
+last_updated: "2026-05-07T00:00:00Z"
+last_activity: "2026-05-07 -- Milestone v1.1 started; defining requirements"
 progress:
-  total_phases: 9
-  completed_phases: 9
-  total_plans: 30
-  completed_plans: 30
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-04-22)
+See: .planning/PROJECT.md (updated 2026-05-07)
 
 **Core value:** Make complex fictional narratives explorable and understandable by turning raw story text into a living story graph that users can inspect and refine.
-**Current focus:** Planning next milestone
+**Current focus:** v1.1 — Story Arcs & Character Conversations
 
 ## Current Position
 
-**v1.0 MVP — SHIPPED 2026-04-22**
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements for v1.1
+Last activity: 2026-05-07 — Milestone v1.1 started
 
-All 9 phases complete. All 30 plans complete.
-
-Progress: [██████████] 100%
-
-## Milestone Summary
-
-- Phases 1–9 shipped as v1.0
-- 35/35 v1 requirements delivered
-- Archives: `.planning/milestones/v1.0-ROADMAP.md`, `.planning/milestones/v1.0-REQUIREMENTS.md`
-- Full milestone record: `.planning/MILESTONES.md`
-
-## Next Steps
-
-Start next milestone with `/gsd-new-milestone`.
+Progress: [░░░░░░░░░░] 0%
 
 ## Accumulated Context
 
@@ -51,9 +41,10 @@ All key decisions logged in PROJECT.md Key Decisions table.
 ### Blockers/Concerns
 
 - RAG retrieval pipeline exists but not active in extraction by default — needs v1.1 activation work.
-- Provider retention, copyright, and upload-policy choices need planning before public-facing ingestion.
+- Character conversation responses need knowledge-boundary scoping — reuse spoiler boundary concept from Phase 5.
+- Arc extraction requires new LLM extraction pass or post-processing of existing events.
 
 ## Session Continuity
 
-Last session: 2026-04-22T00:00:00Z
-Stopped at: v1.0 milestone archived
+Last session: 2026-05-07T00:00:00Z
+Stopped at: Defining requirements
