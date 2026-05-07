@@ -3,25 +3,107 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–9 (shipped 2026-04-22)
+- 🚧 **v1.1 Story Arcs & Character Conversations** — Phases 10–15 (in progress)
 
 ## Phases
 
 <details>
 <summary>✅ v1.0 MVP (Phases 1–9) — SHIPPED 2026-04-22</summary>
 
-- [x] Phase 1: Canonical Story Foundation (5/5 plans) — completed 2026-04-10
-- [x] Phase 2: Ingestion Orchestration (3/3 plans) — completed 2026-04-10
-- [x] Phase 3: Reviewable Extraction (3/3 plans) — completed 2026-04-11
-- [x] Phase 4: Manual Curation (4/4 plans) — completed 2026-04-11
-- [x] Phase 5: Exploration UI (4/4 plans) — completed 2026-04-11
-- [x] Phase 6: Relationship & Knowledge Views (2/2 plans) — completed 2026-04-11
-- [x] Phase 7: UI Polish & Interactivity (6/6 plans) — completed 2026-04-11
-- [x] Phase 8: Graph Visualization (3/3 plans) — completed 2026-04-11
-- [x] Phase 9: Story Indexing with LlamaIndex (4/4 plans) — completed 2026-04-21
+- [x] **Phase 1: Canonical Story Foundation** - 5/5 plans — completed 2026-04-10
+- [x] **Phase 2: Ingestion Orchestration** - 3/3 plans — completed 2026-04-10
+- [x] **Phase 3: Reviewable Extraction** - 3/3 plans — completed 2026-04-11
+- [x] **Phase 4: Manual Curation** - 4/4 plans — completed 2026-04-11
+- [x] **Phase 5: Exploration UI** - 4/4 plans — completed 2026-04-11
+- [x] **Phase 6: Relationship & Knowledge Views** - 2/2 plans — completed 2026-04-11
+- [x] **Phase 7: UI Polish & Interactivity** - 6/6 plans — completed 2026-04-11
+- [x] **Phase 8: Graph Visualization** - 3/3 plans — completed 2026-04-11
+- [x] **Phase 9: Story Indexing with LlamaIndex** - 4/4 plans — completed 2026-04-21
 
 Full phase details: `.planning/milestones/v1.0-ROADMAP.md`
 
 </details>
+
+### 🚧 v1.1 Story Arcs & Character Conversations (In Progress)
+
+**Milestone Goal:** Users can extract and organize story arcs, then have grounded in-character conversations scoped to a narrative moment.
+
+- [ ] **Phase 10: Arc Data Foundation** - DB schema, migration, extraction pipeline wired
+- [ ] **Phase 11: Arc CRUD API** - Full arc management endpoints for create, rename, delete, event membership
+- [ ] **Phase 12: Arc Exploration UI** - Arcs tab, arc browsing, narrative/chronological timeline toggle
+- [ ] **Phase 13: Conversation Backend** - Hybrid retrieval, knowledge boundary enforcement, streaming SSE endpoint
+- [ ] **Phase 14: Conversation UI** - Streaming chat panel from character detail, session persistence and resumption
+- [ ] **Phase 15: Arc & Event Conversation Entry Points** - Conversation start from arc and event context
+
+## Phase Details
+
+### Phase 10: Arc Data Foundation
+**Goal**: Story arcs exist in the database and are auto-populated during processing, ready for any surface to consume
+**Depends on**: Phase 9 (LlamaIndex story indexing)
+**Requirements**: ARC-01, ARC-03, ARC-08
+**Success Criteria** (what must be TRUE):
+  1. Processing a story document produces `story_arc` rows in the database, each with a name, description, and boundary markers
+  2. Events in a processed story have a `chronological_order` value extracted from in-world time markers, distinct from their narrative position
+  3. An event can belong to multiple arcs simultaneously via `story_arc_event` rows with no data integrity errors
+  4. Re-processing a story replaces auto-extracted arcs without deleting manually created arcs (origin field enforced)
+**Plans**: TBD
+
+### Phase 11: Arc CRUD API
+**Goal**: Users can manage arcs programmatically — the full API surface for arc and event-membership operations is available and tested
+**Depends on**: Phase 10
+**Requirements**: ARC-04, ARC-05, ARC-06
+**Success Criteria** (what must be TRUE):
+  1. A new named arc can be created for a project via API and retrieved in subsequent list calls
+  2. An event can be added to an arc and removed from it without affecting other arc memberships for that event
+  3. An arc can be renamed and the new name is reflected in all subsequent reads
+  4. An arc can be deleted and all its event-membership rows are removed with it
+**Plans**: TBD
+
+### Phase 12: Arc Exploration UI
+**Goal**: Users can see, browse, and navigate story arcs in the project workspace and toggle the timeline between narrative and chronological order
+**Depends on**: Phase 11
+**Requirements**: ARC-02, ARC-07
+**Success Criteria** (what must be TRUE):
+  1. The project workspace has an Arcs tab where all arcs for the project are listed with their member events
+  2. Selecting an arc shows which events belong to it, distinguishing auto-extracted arcs from manually created ones
+  3. The timeline view has a toggle that switches event ordering between narrative order (story position) and chronological order (in-world time)
+  4. User can create, rename, and delete arcs and add/remove events from arcs directly in the UI
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 13: Conversation Backend
+**Goal**: A streaming, knowledge-bounded conversation endpoint exists that responds in character using only facts the character would know up to a chosen story boundary
+**Depends on**: Phase 10
+**Requirements**: CONV-04, CONV-05, CONV-06, CONV-07, CONV-08, RETR-01, RETR-02
+**Success Criteria** (what must be TRUE):
+  1. A conversation endpoint streams token-by-token responses as server-sent events; other API endpoints remain responsive during streaming
+  2. Character responses reference only events and knowledge facts with chronological_order at or before the selected boundary — a canary event past the boundary never appears in responses
+  3. When retrieval returns no relevant context, the character responds with an in-persona "I don't know" phrase rather than confabulating plausible lore
+  4. Conversation sessions are persisted server-side; a session can be retrieved and a subsequent message appended to the existing history
+  5. Hybrid search (pgvector similarity + PostgreSQL full-text) is used for all conversation retrieval, improving recall over vector-only search
+
+### Phase 14: Conversation UI
+**Goal**: Users can open a chat panel from the character detail page, send messages, see streaming responses, and resume previous conversations
+**Depends on**: Phase 13
+**Requirements**: CONV-01, CONV-07, CONV-08
+**Success Criteria** (what must be TRUE):
+  1. A "Chat" button on the character detail page opens a conversation panel pre-populated with the character's name and the selected knowledge boundary
+  2. Messages stream token-by-token into the chat panel using fetch() + ReadableStream; the boundary label is always visible
+  3. Previous conversations for a project are listed and can be resumed, restoring the full prior message history
+  4. Conversation history sent per-turn is capped client-side to prevent context overflow
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 15: Arc & Event Conversation Entry Points
+**Goal**: Users can start a character conversation from an arc or a specific event, with the knowledge boundary pre-set to that arc's end or event's position
+**Depends on**: Phase 14
+**Requirements**: CONV-02, CONV-03
+**Success Criteria** (what must be TRUE):
+  1. A specific event in the timeline has a "Chat" action that opens a conversation with the knowledge boundary pre-set to that event's chronological position
+  2. An arc detail view has a "Chat" action that opens a conversation with the boundary pre-set to the chronological endpoint of the arc's events
+  3. The pre-set boundary from an arc or event entry point is visible and editable in the conversation panel before sending the first message
+**Plans**: TBD
+**UI hint**: yes
 
 ## Progress
 
@@ -36,3 +118,9 @@ Full phase details: `.planning/milestones/v1.0-ROADMAP.md`
 | 7. UI Polish & Interactivity | v1.0 | 6/6 | Complete | 2026-04-11 |
 | 8. Graph Visualization | v1.0 | 3/3 | Complete | 2026-04-11 |
 | 9. Story Indexing with LlamaIndex | v1.0 | 4/4 | Complete | 2026-04-21 |
+| 10. Arc Data Foundation | v1.1 | 0/? | Not started | - |
+| 11. Arc CRUD API | v1.1 | 0/? | Not started | - |
+| 12. Arc Exploration UI | v1.1 | 0/? | Not started | - |
+| 13. Conversation Backend | v1.1 | 0/? | Not started | - |
+| 14. Conversation UI | v1.1 | 0/? | Not started | - |
+| 15. Arc & Event Conversation Entry Points | v1.1 | 0/? | Not started | - |

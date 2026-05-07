@@ -69,30 +69,30 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ARC-01 | TBD | Pending |
-| ARC-02 | TBD | Pending |
-| ARC-03 | TBD | Pending |
-| ARC-04 | TBD | Pending |
-| ARC-05 | TBD | Pending |
-| ARC-06 | TBD | Pending |
-| ARC-07 | TBD | Pending |
-| ARC-08 | TBD | Pending |
-| CONV-01 | TBD | Pending |
-| CONV-02 | TBD | Pending |
-| CONV-03 | TBD | Pending |
-| CONV-04 | TBD | Pending |
-| CONV-05 | TBD | Pending |
-| CONV-06 | TBD | Pending |
-| CONV-07 | TBD | Pending |
-| CONV-08 | TBD | Pending |
-| RETR-01 | TBD | Pending |
-| RETR-02 | TBD | Pending |
+| ARC-01 | Phase 10 | Pending |
+| ARC-03 | Phase 10 | Pending |
+| ARC-08 | Phase 10 | Pending |
+| ARC-04 | Phase 11 | Pending |
+| ARC-05 | Phase 11 | Pending |
+| ARC-06 | Phase 11 | Pending |
+| ARC-02 | Phase 12 | Pending |
+| ARC-07 | Phase 12 | Pending |
+| CONV-04 | Phase 13 | Pending |
+| CONV-05 | Phase 13 | Pending |
+| CONV-06 | Phase 13 | Pending |
+| CONV-07 | Phase 13 | Pending |
+| CONV-08 | Phase 13 | Pending |
+| RETR-01 | Phase 13 | Pending |
+| RETR-02 | Phase 13 | Pending |
+| CONV-01 | Phase 14 | Pending |
+| CONV-02 | Phase 15 | Pending |
+| CONV-03 | Phase 15 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 18 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 18
+- Mapped to phases: 18 (complete)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-05-07*
-*Last updated: 2026-05-07 after initial definition*
+*Last updated: 2026-05-07 after roadmap creation (Phases 10–15)*
