@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.arcs import router as arcs_router
 from app.api.projects import router as projects_router
 from app.api.retrieval import router as retrieval_router
 from app.db.session import create_all_tables, reset_all_tables, schema_needs_reset
@@ -46,3 +47,4 @@ app.add_middleware(
 )
 app.include_router(projects_router)
 app.include_router(retrieval_router)
+app.include_router(arcs_router)
