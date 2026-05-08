@@ -62,7 +62,12 @@ Plans:
   2. An event can be added to an arc and removed from it without affecting other arc memberships for that event
   3. An arc can be renamed and the new name is reflected in all subsequent reads
   4. An arc can be deleted and all its event-membership rows are removed with it
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — Wave 0 test stubs (10 failing tests for ARC-04, ARC-05, ARC-06)
+- [ ] 11-02-PLAN.md — Pydantic schemas (arcs.py) + SQLAlchemy repository (arcs.py)
+- [ ] 11-03-PLAN.md — FastAPI arc router (7 endpoints) + main.py registration
 
 ### Phase 12: Arc Exploration UI
 **Goal**: Users can see, browse, and navigate story arcs in the project workspace and toggle the timeline between narrative and chronological order
@@ -124,7 +129,7 @@ Plans:
 | 8. Graph Visualization | v1.0 | 3/3 | Complete | 2026-04-11 |
 | 9. Story Indexing with LlamaIndex | v1.0 | 4/4 | Complete | 2026-04-21 |
 | 10. Arc Data Foundation | v1.1 | 3/3 | Complete    | 2026-05-08 |
-| 11. Arc CRUD API | v1.1 | 0/? | Not started | - |
+| 11. Arc CRUD API | v1.1 | 0/3 | Not started | - |
 | 12. Arc Exploration UI | v1.1 | 0/? | Not started | - |
 | 13. Conversation Backend | v1.1 | 0/? | Not started | - |
 | 14. Conversation UI | v1.1 | 0/? | Not started | - |
