@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.db.models import ProcessingRun, ProjectRevision, SourceDocument
 from app.repositories.processing_runs import complete_run, fail_run, mark_run_stage
 from app.services.extraction.base import ExtractionError
+from app.services.arc_extraction import extract_and_persist_arcs
 from app.services.extraction.persistence import persist_extraction_result
 from app.services.extraction.service import extract_narrative_records
 from app.services.indexing.base import EmbeddingError
@@ -161,6 +162,21 @@ def execute_processing_run(session: Session, run: ProcessingRun) -> IngestionPip
             source_document_id=source_document.id,
             extraction=extraction,
         )
+
+        # --- Arc extraction step (non-fatal) ---
+        try:
+            extract_and_persist_arcs(
+                session,
+                project_id=run.project_id,
+                revision_id=revision.id,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "Arc extraction failed for project %s revision %s: %s",
+                run.project_id,
+                revision.id,
+                exc,
+            )
 
         # Drop old revision index before promoting new one (INDEX-03)
         old_revision_id = (
