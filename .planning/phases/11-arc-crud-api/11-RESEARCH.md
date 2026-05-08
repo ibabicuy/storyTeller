@@ -663,19 +663,22 @@ Step 2.6 — External dependencies for Phase 11:
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **ArcUpdateRequest: should empty description clear the field or be a no-op?**
    - What we know: `description` is nullable in the model. PATCH is partial-update semantics.
    - What's unclear: If a PATCH sends `{"description": null}`, should it clear the description to NULL or ignore the field?
    - Recommendation: Use Pydantic `model_fields_set` to distinguish "not provided" from "explicitly null". If `description` is in `model_fields_set`, apply the value (including null). If not provided, leave unchanged. This is consistent with how `CuratedRecordUpdateRequest` handles nullable fields (all fields default to `None` and are only applied if not None — but that pattern never explicitly clears).
+   - **RESOLVED:** Use `model_fields_set` — `{"description": null}` explicitly clears description to NULL; omitting the field leaves it unchanged.
 
 2. **Arc event response in POST /events: return the arc or just 201?**
    - What we know: Existing POST endpoints return the full created/updated resource. `evidence-links` returns empty 201. The project precedent is to return data on mutations.
    - Recommendation: Return the full updated `ArcResponse` (with events) on POST /events and DELETE /events, similar to how relationship mutations return the full character detail. Status 200 for these sub-resource mutations.
+   - **RESOLVED:** Return full `ArcResponse` at HTTP 200 for both POST and DELETE on `/events` sub-resource.
 
 3. **Should the arc list response include event_ids or event count only?**
    - Recommendation: List endpoint returns `ArcListItemResponse` with `event_count` only (lightweight). Detail endpoint (`GET /arcs/{arc_id}`) returns `ArcResponse` with full event objects. Phase 12 UI can use the list for the arc sidebar and the detail for the arc panel.
+   - **RESOLVED:** List endpoint returns `ArcListItemResponse` with `eventCount` only. Detail endpoint returns `ArcResponse` with full event objects (canonical_name + chronological_order).
 
 ---
 
