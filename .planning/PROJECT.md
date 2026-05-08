@@ -28,6 +28,7 @@ Make complex fictional narratives explorable and understandable by turning raw s
 - ✓ Exploration surfaces are visually polished with consistent design language and smooth micro-animations. — v1.0 (Phase 7)
 - ✓ Character relationships and events are navigable as an interactive 2D/3D force-directed graph. — v1.0 (Phase 8)
 - ✓ Story content is chunked, embedded, and indexed for retrieval-augmented extraction. — v1.0 (Phase 9)
+- ✓ Story arcs are auto-extracted during processing and persisted with full schema support for multi-arc event membership and re-extraction safety. — v1.1 (Phase 10)
 
 ### Active
 
