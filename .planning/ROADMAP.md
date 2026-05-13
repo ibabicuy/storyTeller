@@ -78,8 +78,14 @@ Plans:
   2. Selecting an arc shows which events belong to it, distinguishing auto-extracted arcs from manually created ones
   3. The timeline view has a toggle that switches event ordering between narrative order (story position) and chronological order (in-world time)
   4. User can create, rename, and delete arcs and add/remove events from arcs directly in the UI
-**Plans**: TBD
-**UI hint**: yes
+**Plans**: 5 plans
+
+Plans:
+- [ ] 12-01-PLAN.md — Wave 0: failing pytest stubs for chronologicalOrder in timeline response (ARC-07)
+- [ ] 12-02-PLAN.md — Wave 1: backend chronologicalOrder schema extension + frontend arc contracts + API client functions
+- [ ] 12-03-PLAN.md — Wave 2: ProjectArcsView + ProjectArcCard + ProjectArcEventPicker components (ARC-02)
+- [ ] 12-04-PLAN.md — Wave 2: ProjectTimelineView order toggle + arc-name badges (ARC-07)
+- [ ] 12-05-PLAN.md — Wave 3: Workspace wiring — 5th Arcs tab + eventArcMap + grid-cols-5
 
 ### Phase 13: Conversation Backend
 **Goal**: A streaming, knowledge-bounded conversation endpoint exists that responds in character using only facts the character would know up to a chosen story boundary
@@ -130,7 +136,7 @@ Plans:
 | 9. Story Indexing with LlamaIndex | v1.0 | 4/4 | Complete | 2026-04-21 |
 | 10. Arc Data Foundation | v1.1 | 3/3 | Complete    | 2026-05-08 |
 | 11. Arc CRUD API | v1.1 | 3/3 | Complete    | 2026-05-08 |
-| 12. Arc Exploration UI | v1.1 | 0/? | Not started | - |
+| 12. Arc Exploration UI | v1.1 | 0/5 | Not started | - |
 | 13. Conversation Backend | v1.1 | 0/? | Not started | - |
 | 14. Conversation UI | v1.1 | 0/? | Not started | - |
 | 15. Arc & Event Conversation Entry Points | v1.1 | 0/? | Not started | - |
