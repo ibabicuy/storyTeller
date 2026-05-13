@@ -1,302 +1,352 @@
-# Pitfalls Research
+# Domain Pitfalls
 
-**Domain:** Narrative intelligence platforms for story ingestion, extraction, timeline reasoning, and editable graph exploration
-**Researched:** 2026-04-09
-**Confidence:** MEDIUM
+**Domain:** Narrative intelligence platforms — v1.1 arc detection and knowledge-scoped character conversations
+**Researched:** 2026-05-07
+**Confidence:** HIGH (integration pitfalls), MEDIUM (arc detection patterns), HIGH (Ollama/LlamaIndex specifics)
+
+> This document covers pitfalls specific to adding arc extraction and character conversations to the existing v1.0 system. For foundational extraction and schema pitfalls from v1.0, see git history for the 2026-04-09 version of this file.
+
+---
 
 ## Critical Pitfalls
 
-### Pitfall 1: Treating extraction output as canonical truth instead of evidence-backed hypotheses
+### Pitfall 1: Ollama silently truncates context with no warning
 
 **What goes wrong:**
-The product presents extracted characters, events, relationships, and timeline entries as if they are settled facts. Users then discover obvious misses, merged characters, invented relations, or bad timestamps and stop trusting the system. Once trust breaks, downstream exploration features do not matter.
+Ollama's default `num_ctx` is 2048 tokens. When a character conversation prompt — system persona, retrieved knowledge chunks, conversation history, and the user turn — exceeds this limit, Ollama silently drops leading context. The model answers as if the system prompt and early retrieved facts never existed. Responses become generic and off-character without any error signal.
 
 **Why it happens:**
-Teams optimize for a polished demo instead of a reviewable system. LLM extraction looks coherent in samples, so builders skip explicit confidence, source spans, disagreement handling, and correction workflows.
+Llama3.2 in Ollama ships with `num_ctx: 2048` as a conservative RAM-safe default. A knowledge-scoped conversation for even a moderately complex character can easily hit this: a persona prompt (300 tokens) + three retrieved knowledge chunks (900 tokens) + three prior turns of conversation history (600 tokens) = 1800 tokens before the user question. Adding a question and answer quickly exceeds 2048.
 
-**How to avoid:**
-Make every extracted object traceable to source evidence from day one. Store source spans, extraction method, model/version, confidence, and review status on every entity, event, relation, and timeline assertion. In UI, label outputs as suggested structure until reviewed. Design correction as a first-class workflow, not an admin afterthought.
+**Consequences:**
+Character says things they should not know, forgets their persona mid-conversation, contradicts earlier answers in the same session, and gives generic LLM responses rather than character-voiced ones. This is the most damaging trust failure for fans because it feels like hallucination but is actually a silent truncation.
 
-**Warning signs:**
-- Users cannot answer “why does the system think this?”
-- A wrong extraction requires re-running the whole pipeline instead of editing one assertion
-- Demo data looks good, but real stories trigger frequent “that never happened” reactions
-- The data model has `character` and `event` tables, but no assertion/evidence/provenance records
+**Prevention:**
+- Set `num_ctx` explicitly per-request to at least 8192 for conversation endpoints. Document that this increases RAM by ~2-4 GB.
+- Implement a token budget tracker: count tokens for system prompt + retrieved context + history before the Ollama call, and truncate history from the oldest end (not the context) if budget is tight.
+- Never let conversation history grow unbounded. Cap at a rolling window (e.g., last 6 turns) before token counting.
+- Test with VRAM-limited environments (the Docker Compose stack) — if `num_ctx` is raised too high without enough VRAM, inference becomes extremely slow or crashes.
 
-**Phase to address:**
-Phase: Extraction foundation and provenance model
+**Detection:**
+- Responses stop referencing character-specific facts after a few turns.
+- The character's voice changes mid-session.
+- Running the same query with a fresh session gives a different answer.
+- Adding logging of actual token counts passed to Ollama reveals truncation.
+
+**Phase to address:** Arc & Conversation foundation — before any conversation endpoint ships.
 
 ---
 
-### Pitfall 2: Modeling narrative events as simple binary edges instead of event-centered facts
+### Pitfall 2: Knowledge boundary enforcement implemented only in the prompt, not in retrieval
 
 **What goes wrong:**
-Important story facts cannot be represented cleanly. A scene/event usually involves multiple actors, objects, locations, times, causes, consequences, and perspective qualifiers. If the graph is built mostly from binary edges like `CHARACTER_A -> BETRAYS -> CHARACTER_B`, the platform loses context, qualifiers, and editability. Timeline and graph views then disagree because each reconstructs missing context differently.
+The system instructs the LLM via system prompt to "only answer as if you are [character] up to event [X]." But the RAG retrieval step fetches chunks from the full story without filtering by `narrative_order`. The LLM receives chunks containing future events, then partially uses or leaks them even when instructed not to. Fans notice immediately when a character references something they could not have known.
 
 **Why it happens:**
-Binary entity-relationship graphs are fast to prototype and look intuitive in early demos. But narrative data is usually hyper-relational: one event needs more than two connected things plus qualifiers.
+It is easy to add `"only use your knowledge up to chapter N"` to the system prompt. It is harder to filter `WHERE narrative_order <= X` in the pgvector similarity query. Teams skip retrieval-level filtering and assume prompt instructions are sufficient. They are not — LLMs will use retrieved context they are instructed to ignore, especially smaller models like llama3.2.
 
-**How to avoid:**
-Adopt an event-centered schema. Represent events/scenes/interactions as first-class nodes with typed participant roles, temporal qualifiers, source spans, and causal links. Use intermediate nodes or equivalent assertion objects when a relation needs shared context or qualifiers. Keep “display shortcuts” derived from the canonical event model, not the reverse.
+**Consequences:**
+A character in Chapter 3 references the villain's true identity revealed in Chapter 20. Fans who are mid-read see a spoiler. Trust breaks immediately and permanently for lore-sensitive users. This is the most brand-damaging failure for the fan audience.
 
-**Warning signs:**
-- Relationship tables keep accumulating ad hoc columns like `time_text`, `certainty`, `source_sentence`, `role`, `narrator`
-- The same story fact must be duplicated across timeline, graph, and character views
-- Queries for “who knew X when?” or “who was present during Y?” become brittle and expensive
-- Product debates keep recurring around whether a property belongs on an edge, node, or custom JSON blob
+**Prevention:**
+- Enforce `narrative_order <= boundary_point` as a hard filter on every pgvector similarity search used for character conversations. This is a WHERE clause on the vector query, not a prompt instruction.
+- The existing `narrative_order` column on events is the correct mechanism. Wire it into retrieval before wiring it into prompts.
+- Filter applies to: events, character knowledge facts, relationship facts — any table used as RAG source.
+- Add an integration test: insert a post-boundary event with distinctive content, run a conversation at the boundary, assert that distinctive content never appears in the response.
 
-**Phase to address:**
-Phase: Canonical narrative schema and storage design
+**Detection:**
+- Log retrieved chunk IDs and their `narrative_order` values for every conversation request. Check that none exceed the requested boundary.
+- Include a "canary" event past the boundary in test fixtures and scan responses for canary keywords.
+
+**Phase to address:** Character conversation foundation — retrieval layer must be gated before conversations are wired up.
 
 ---
 
-### Pitfall 3: Oversimplifying time to a single timestamp or total ordering
+### Pitfall 3: Arc over-segmentation — every chapter becomes its own arc
 
 **What goes wrong:**
-The platform produces timelines that look neat but are wrong. Narrative time is often relative, fuzzy, conflicting, nested, or viewpoint-dependent. Flashbacks, parallel threads, inferred durations, and uncertain ordering get flattened into one date or one list. Later reasoning features become impossible to trust.
+The LLM is asked to detect narrative arcs from a list of events. It returns 40 arcs for a 40-chapter book — one per chapter — because chapter boundaries are the most obvious segmentation signal available. The arcs are technically correct but useless: they add no analytical value over the existing chapter/event timeline.
 
 **Why it happens:**
-Traditional product schemas assume one event has one timestamp. Story text rarely works that way. Research on temporal reasoning and timeline extraction consistently shows that ordering is easier than full localization and that implicit events and multi-step reasoning remain hard.
+Without explicit grouping criteria, LLMs default to the finest-grain segmentation that fits the data. Academic research confirms that event boundary detection is "inherently subjective" and that LLMs without guidance over-segment. The model treats every tonal shift or setting change as an arc boundary rather than looking for thematic narrative beats.
 
-**How to avoid:**
-Represent time as typed constraints, not just a single field. Store absolute time when known, relative anchors when inferred, uncertainty bounds, ordering edges (`before`, `after`, `overlaps`), and narrative-vs-story chronology where relevant. Separate “text order”, “story world order”, and “publication/chapter order”. Build the first timeline UI around uncertainty and conflict disclosure, not fake precision.
+**Consequences:**
+Users see an arc list that mirrors the event timeline exactly. Arc extraction adds UI complexity without adding insight. Users stop using arcs. The manual arc management feature becomes the only useful arc entry point, which means auto-extraction provided no value.
 
-**Warning signs:**
-- Every event has exactly one `datetime` even when the text only says “later” or “years before”
-- Flashbacks or simultaneous scenes force manual hacks
-- The system can rank events but cannot explain why event A precedes event B
-- Users report that broad ordering is right but exact placement is often wrong
+**Prevention:**
+- Prompt arc extraction with explicit minimum and maximum arc counts relative to event count. For 30 events, prompt for 4-8 arcs by default.
+- Define arc in the prompt: "A narrative arc groups events around a single conflict, goal, or transformation. It should span multiple scenes and have a clear beginning tension and resolution or turning point."
+- Use a two-pass approach: first extract candidate arc summaries from event descriptions, then cluster candidates into arcs with a merging step.
+- Expose arc granularity as a user-configurable parameter so fans can tune it to their reading of the story.
 
-**Phase to address:**
-Phase: Temporal representation and reasoning layer
+**Detection:**
+- Log the ratio of detected arcs to total events. If ratio > 0.5, flag for review.
+- Compare arc span lengths — if median arc covers only 1-2 events, extraction is over-segmented.
+
+**Phase to address:** Arc extraction design — define arc prompt and constraints before writing the extraction call.
 
 ---
 
-### Pitfall 4: Ignoring cross-sentence context, coreference, and implicit events during extraction
+### Pitfall 4: Arc extraction re-runs do not preserve user-curated arcs
 
 **What goes wrong:**
-Character identity splits, events miss arguments, and relations disappear whenever information is distributed across paragraphs. The product extracts locally plausible fragments but fails at document-level coherence. Users then see duplicate characters, incomplete event cards, and broken causal chains.
+A user extracts arcs, renames them, merges some, and adds manual arcs. Then they reprocess the story (perhaps with corrected events). Arc extraction runs again and overwrites all manual curation. The user loses their work.
 
 **Why it happens:**
-Teams chunk text for cost and speed, then run extraction independently per chunk. But narrative facts often require long-distance dependencies, discourse relations, and implicit event inference. Current LLMs and smaller IE systems still struggle with long-distance event relations and transitivity without extra structure or supervision.
+Arc extraction is treated like event extraction — a pipeline step that produces a fresh result on every run. But arcs are a higher-level editorial layer. The same re-extraction-destroys-edits failure mode documented in v1.0 PITFALLS (Pitfall 6) recurs here at the arc level.
 
-**How to avoid:**
-Design extraction as a staged document-level pipeline: segmentation, coreference/entity normalization, candidate event extraction, cross-chunk reconciliation, then global consistency checks. Preserve overlap windows and document anchors. Maintain a merge/review queue for entity and event resolution. Benchmark on long scenes and multi-chapter passages, not only isolated excerpts.
+**Consequences:**
+Users stop curating arcs because they cannot trust the results will survive. Arc management becomes an anxiety-inducing feature rather than a trusted one.
 
-**Warning signs:**
-- The same character appears under multiple names or aliases after ingestion
-- Event arguments are strong within one paragraph and weak across paragraphs
-- Temporal/causal links collapse at chapter boundaries
-- The system performs well on hand-picked excerpts and badly on whole-book uploads
+**Prevention:**
+- Distinguish auto-extracted arcs from user-curated arcs in the schema. Add a `source` field: `auto | user | merged`.
+- On re-extraction, only replace arcs with `source = auto`. Never touch arcs with `source = user` or `source = merged`.
+- When auto-arcs change significantly, show a diff to the user and let them decide which auto-arcs to accept, ignore, or merge with existing curation.
+- This is the same pattern as the v1.0 curated-record overlay — apply it to the arc table.
 
-**Phase to address:**
-Phase: Document-level extraction and reconciliation
+**Detection:**
+- After any reprocessing, check that user-created arcs still exist with their original names and event groupings.
+- Add a migration test: create arc, rename it, re-extract, assert arc still exists.
+
+**Phase to address:** Arc management schema design — source flag must be in the schema from the start.
 
 ---
 
-### Pitfall 5: Failing to model character knowledge, perspective, and contradiction separately from world state
+### Pitfall 5: Character conversations hallucinate facts not in retrieved context
 
 **What goes wrong:**
-The graph answers “what happened” but cannot answer “who knew what, when, and why they believed it.” Mystery, unreliable narration, deception, and reveals become impossible to represent. The platform then confuses author-ground truth, narrator claims, and character beliefs in a single fact layer.
+The character is asked a question about story events. The RAG retrieval returns no relevant chunks (retrieval miss), but the LLM fills the gap from its training data about the story or from plausible-sounding invention. The character invents events, relationships, or facts that do not exist in the story data. For fan lore explorers, invented facts are worse than silence.
 
 **Why it happens:**
-Builders start with encyclopedia-style knowledge graphs. Stories are different: many important facts are viewpoint-scoped, temporary, false, or only partially observed.
+Semantic search has documented recall gaps — retrieval quality in pure vector search sits around 60-65% precision. For niche or very specific lore questions, the embedding similarity may not surface the right chunks. The LLM, seeing sparse context, generates a confident-sounding answer from parametric memory rather than admitting it does not know. Smaller models like llama3.2 are particularly prone to confident confabulation when context is thin.
 
-**How to avoid:**
-Separate fact assertions into layers: world-state events, character belief/knowledge state, and narration claims. Attach each assertion to an epistemic owner, time scope, and evidence. Support contradiction explicitly rather than forcing one “correct” value too early. Make POV filters part of the exploration UX.
+**Consequences:**
+A fan asks about a specific event. The character invents a plausible but wrong answer. The fan reports it as a bug. If it happens repeatedly, the "knowledge-grounded conversations" feature is perceived as a hallucination machine.
 
-**Warning signs:**
-- There is no place in the schema to store false beliefs or disputed interpretations
-- “Character knowledge” is derived from event participation alone
-- Mystery/reveal stories produce obviously wrong character summaries
-- Editors have to overwrite world facts to represent what a character believed at the time
+**Prevention:**
+- Include an explicit instruction in the system prompt: "If the retrieved story data does not contain information to answer this question, say: 'I don't have clear memory of that' rather than speculating."
+- Add a retrieval confidence check: if top retrieved chunk similarity score is below a threshold (e.g., cosine < 0.65), inject a "low confidence" flag into the prompt and instruct the character to hedge.
+- Surface retrieved source citations in the conversation UI so users can verify what the character is basing its answer on.
+- Consider a hybrid retrieval strategy: combine pgvector similarity search with keyword/full-text search (PostgreSQL `tsvector`) for exact name matches and proper nouns. Hybrid retrieval (RRF fusion) improves recall from ~62% to ~84% in documented benchmarks.
 
-**Phase to address:**
-Phase: Knowledge-state model and POV-aware views
+**Detection:**
+- Build a test set of lore questions with known answers. Measure citation accuracy.
+- Log similarity scores for all retrieved chunks. Monitor for sessions with low average similarity — those are high-hallucination-risk sessions.
+
+**Phase to address:** Character conversation retrieval design — before conversations ship.
 
 ---
 
-### Pitfall 6: Shipping an editable UI without provenance, versioning, and reversible corrections
+### Pitfall 6: LlamaIndex ChatMemoryBuffer token limit raises ValueError and crashes the conversation
 
 **What goes wrong:**
-Manual correction becomes destructive. Users can fix data, but nobody can tell what changed, why, or whether a later re-extraction should preserve or overwrite those edits. Teams then freeze pipeline improvements because they are afraid of destroying user work.
+LlamaIndex's `ChatMemoryBuffer` has a default token limit. When `initial_token_count` (system prompt + history) exceeds this limit, LlamaIndex raises a `ValueError` rather than gracefully truncating. The conversation endpoint returns a 500 error. This is a documented bug in LlamaIndex GitHub issues.
 
 **Why it happens:**
-Editing is treated as normal CRUD over “final” objects. That works for generic admin tools, not for AI-extracted narrative structure that will be iterated and reprocessed.
+The default token limit in `ChatMemoryBuffer` is conservative. Long system prompts (character persona + knowledge facts) push initial token count above the limit before any user message is added. The crash happens at session start, not after multiple turns.
 
-**How to avoid:**
-Use versioned assertions and patch-style edits. Distinguish machine suggestions, accepted facts, and user-authored overrides. Store who changed what, when, and against which extraction version. Support diff, undo, selective re-extraction, and merge policies. Build reprocessing around stable IDs plus source/evidence anchors.
+**Consequences:**
+Conversations for complex characters or characters with many retrieved facts crash immediately. The feature appears broken despite correct implementation.
 
-**Warning signs:**
-- Re-running extraction creates duplicates or silently wipes edits
-- There is no diff between original extraction and current project state
-- Support requests require database surgery to recover user work
-- Product discussions mention “just lock the project after editing” as a workaround
+**Prevention:**
+- Set `token_limit` on `ChatMemoryBuffer` to match the Ollama `num_ctx` you have configured (e.g., 8192).
+- Implement token counting before creating the `ChatMemoryBuffer`: measure system prompt + initial context length, and trim retrieved facts to fit within budget before instantiating the buffer.
+- Add a try/except around buffer creation that catches `ValueError` and falls back to a shorter context window rather than a 500 error.
 
-**Phase to address:**
-Phase: Editing workflow, versioning, and reprocessing rules
+**Detection:**
+- Test conversation startup with a character who has many extracted knowledge facts.
+- Add integration test: create a conversation at the maximum supported narrative boundary for a story with many events.
+
+**Phase to address:** Character conversation API implementation.
 
 ---
 
-### Pitfall 7: Building a graph visualization that turns into a hairball
+## Moderate Pitfalls
+
+### Pitfall 7: Arc boundaries defined by event list order, not by narrative_order
 
 **What goes wrong:**
-The visualization technically works but is unreadable. Users see a dense network blob, cannot answer story questions, and stop using the graph except for screenshots. Performance then degrades at the same moment comprehension does.
+Arc extraction is given events in database insertion order or by ID. Events in database order may not reflect narrative order (flashbacks, parallel timelines). Arcs then span the wrong events. A "climax arc" might include events from the beginning and end of the story if the database was populated non-sequentially.
 
-**Why it happens:**
-Teams equate “graph product” with “show the whole graph.” But large connected graphs are usually visual noise. Story exploration needs task-oriented subgraphs, filters, and transitions between local contexts.
+**Prevention:**
+Always sort events by `narrative_order` before passing to arc extraction. The `narrative_order` column exists for this reason. Make this the only supported event ordering for arc extraction inputs.
 
-**How to avoid:**
-Design exploration around user questions, not raw topology. Default to scoped views: one character, one event neighborhood, one arc, one chapter, one belief state, one causal chain. Add path queries, neighborhood expansion, time slicing, and semantic filters before adding bigger canvases. Keep overview views aggregated and summary-first.
-
-**Warning signs:**
-- The default view renders most of the project graph at once
-- Users spend time panning and zooming rather than answering concrete questions
-- Layout changes alter understanding more than the underlying data
-- Performance work focuses on rendering more nodes instead of showing fewer, better nodes
-
-**Phase to address:**
-Phase: Exploration UX and graph interaction design
+**Phase to address:** Arc extraction implementation.
 
 ---
 
-### Pitfall 8: Measuring quality with generic NLP metrics instead of story-specific product accuracy
+### Pitfall 8: Streaming responses break if FastAPI endpoint is not implemented as async generator
 
 **What goes wrong:**
-The team reports decent extraction scores while users still find the product unreliable. Metrics hide the actual failure modes: bad merges, missing provenance, wrong reveal order, broken character knowledge states, and irrecoverable edits.
+The character conversation endpoint needs to stream tokens back to the browser for a chat-like feel. A blocking implementation where `Workflow.run()` is awaited in a non-async context blocks the entire FastAPI process, making all other API endpoints unresponsive while a conversation is in progress.
 
 **Why it happens:**
-Precision/recall at component level is easier to compute than end-to-end story usability. Teams inherit IE benchmarks that do not match narrative product requirements.
+LlamaIndex streaming requires correct async generator syntax. A common mistake is wrapping the synchronous `stream_chat` in a thread rather than using `astream_chat`. The LlamaIndex GitHub issue tracker has multiple reports of streaming hanging with FastAPI due to this.
 
-**How to avoid:**
-Define a narrative eval suite early. Include gold stories and rubric-based review for: entity resolution, event completeness, temporal ordering, temporal localization, source attribution, POV accuracy, edit survival after reprocessing, and answerability of real user questions. Track both model metrics and product metrics.
+**Prevention:**
+- Use `astream_chat` (async) not `stream_chat` (sync) when integrating with FastAPI.
+- Return a `StreamingResponse` with an async generator from the FastAPI endpoint.
+- Test that other endpoints remain responsive during a streaming conversation — this is the acceptance criteria.
 
-**Warning signs:**
-- The team cites NER F1, but cannot show “timeline accuracy after edit” or “duplicate character rate”
-- Regression testing ignores chapter-length and whole-story documents
-- Evaluation datasets do not include flashbacks, aliases, reveals, or unreliable narrators
-- Qualitative user complaints do not map to any automated regression
+**Phase to address:** Character conversation streaming implementation.
 
-**Phase to address:**
-Phase: Evaluation harness and acceptance criteria
+---
 
-## Technical Debt Patterns
+### Pitfall 9: Arc detection prompt is sensitive to event description quality
 
-Shortcuts that seem reasonable but create long-term problems.
+**What goes wrong:**
+Arc extraction quality degrades sharply when event descriptions are brief (one sentence) or generic. The LLM cannot detect thematic patterns from "John talks to Mary" repeated across 15 events. Arcs become arbitrary groupings with no narrative coherence.
 
-| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
-|----------|-------------------|----------------|-----------------|
-| Store extracted narrative objects as opaque JSON blobs | Fast MVP ingestion | Hard to diff, validate, migrate, query, or edit precisely | Only for raw model outputs, never as canonical project state |
-| Use one universal `related_to` edge type | Simple initial graph | Ambiguous semantics, weak queries, weak UI filters, painful reasoning | Never for canonical graph |
-| Flatten time to one sortable field | Easy timeline rendering | False precision, broken flashbacks, no uncertainty support | Only for temporary display caches derived from richer temporal data |
-| Re-run full extraction after every user correction | Simple pipeline orchestration | Destroys trust, duplicates entities, loses edits | Never once users can edit |
-| Render full graph by default | Impressive demos | Hairball UX and performance collapse | Only for tiny fixture datasets |
-| Evaluate only on short excerpts | Cheap benchmarking | Hides document-level failures | Acceptable during early model debugging, not for release gates |
+**Why it happens:**
+Arc detection is a downstream task that depends on extraction quality from Phase 1-3 (v1.0). If event descriptions are thin, the LLM doing arc detection has insufficient signal.
 
-## Integration Gotchas
+**Prevention:**
+- Before arc extraction, check median event description length. If below a threshold (e.g., 50 characters), warn the user that arc quality may be low and suggest re-processing with richer prompts.
+- Arc extraction prompt should instruct the model to use character motivations and relationships (also extracted) not just event descriptions.
+- Provide the LLM with event summaries that include: participating characters, their known goals at that point, and the consequence of the event.
 
-Common mistakes when connecting to external services.
+**Phase to address:** Arc extraction prompt design.
 
-| Integration | Common Mistake | Correct Approach |
-|-------------|----------------|------------------|
-| OCR / document parsing | Treat parser output as clean narrative text | Preserve layout/page anchors, detect OCR confidence, and surface low-confidence sections for review |
-| LLM extraction provider | Hard-code prompts and accept provider-specific JSON as canonical schema | Normalize to an internal assertion schema with provider/model version metadata |
-| Graph database | Mirror UI concepts directly into graph storage without query-driven modeling | Model for narrative questions first, then derive view models and cached projections |
-| Relational store + graph store | Let IDs drift independently across stores | Use stable canonical IDs and explicit sync/version boundaries |
-| Embeddings / retrieval | Retrieve semantically similar passages without temporal or POV constraints | Add time-aware and perspective-aware filters before generation or summarization |
-| Annotation / review tooling | Keep review comments outside the project data model | Store reviewer decisions, disagreement, and resolution state as first-class records |
+---
 
-## Performance Traps
+### Pitfall 10: Character persona prompt does not encode character voice, only facts
 
-Patterns that work at small scale but fail as usage grows.
+**What goes wrong:**
+The system prompt for a character conversation includes extracted facts (what they know, their relationships) but not voice characteristics (how they speak, their worldview, their emotional register). The character sounds like a fact-dispenser rather than a character.
 
-| Trap | Symptoms | Prevention | When It Breaks |
-|------|----------|------------|----------------|
-| Full-project graph layout on every load | Slow initial render, browser jank, unreadable canvas | Precompute summaries and load scoped subgraphs lazily | Usually breaks at medium-size novels or multi-document projects |
-| Recomputing entity resolution globally after each edit | Long save times and edit fear | Use incremental reconciliation with targeted invalidation | Breaks once projects have many chapters and aliases |
-| Running document-level extraction as a single monolithic prompt | High cost, inconsistent outputs, hard retries | Stage extraction and reconciliation with idempotent checkpoints | Breaks on long stories and under provider rate limits |
-| Mixing operational queries with analytical graph traversals | Slow page loads and unpredictable latency | Separate product queries, background jobs, and heavy analytics | Breaks when concurrent users explore dense projects |
-| Using only client-side state for edit sessions | Lost work on refresh and difficult collaboration | Persist draft edits and revision state server-side | Breaks as soon as sessions become longer than a few minutes |
+**Why it happens:**
+Voice characteristics are not extracted by v1.0 extraction — only events, relationships, and knowledge facts are stored. When building the persona prompt, builders use only what is in the database.
 
-## Security Mistakes
+**Consequences:**
+Even with perfect knowledge-scoping, the conversation feels hollow. Fans who care about character voice find it off-putting. The feature works technically but fails experientially.
 
-Domain-specific security issues beyond general web security.
+**Prevention:**
+- Add a `voice_description` field to the character model — a brief extracted or user-editable characterization of how the character speaks and thinks.
+- During persona prompt construction, include the voice description alongside knowledge facts.
+- If no voice description exists, include a minimal fallback: first-person voice framed as the character speaking from memory, not as a factual report.
+- Allow users to edit the character's voice description from the character detail page.
 
-| Mistake | Risk | Prevention |
-|---------|------|------------|
-| Sending whole copyrighted manuscripts to third-party models without explicit policy controls | Legal and trust risk | Define provider policy, retention settings, and customer-visible data handling terms before upload is enabled |
-| Logging raw story text and prompts indiscriminately | Sensitive or proprietary text leakage | Redact logs, separate telemetry from content, and make retention configurable |
-| Weak tenant isolation for project graphs and extracted assets | Cross-project data exposure | Enforce tenant scoping at storage, query, cache, and job layers |
-| Allowing arbitrary graph edits without audit trail | Silent data tampering and unrecoverable corruption | Require authenticated edits, revision history, and reversible changes |
+**Phase to address:** Character conversation prompt design.
 
-## UX Pitfalls
+---
 
-Common user experience mistakes in this domain.
+## Minor Pitfalls
 
-| Pitfall | User Impact | Better Approach |
-|---------|-------------|-----------------|
-| Pretending uncertain inferences are precise facts | Users stop trusting the platform after first obvious mistake | Expose confidence, uncertainty, and evidence inline |
-| Mixing text order and story chronology in one timeline without labels | Users misunderstand flashbacks and reveals | Let users switch between narrative order and world chronology |
-| Forcing graph exploration as the primary interface | Many users cannot answer simple lore questions quickly | Combine graph, timeline, entity sheets, and evidence panels |
-| Hiding correction tools behind expert-only flows | Users see errors but cannot fix them efficiently | Put lightweight correction actions directly on extracted objects |
-| Using generic entity names after extraction merge | Users cannot tell whether two mentions were merged correctly | Show aliases, mentions, and source passages next to canonical names |
+### Pitfall 11: Embedding model mismatch between indexing and retrieval queries
 
-## "Looks Done But Isn't" Checklist
+**What goes wrong:**
+Story chunks are indexed with `nomic-embed-text` during v1.0 Phase 9. If the conversation retrieval step uses a different embedding model (or a different version), similarity scores are computed in incompatible vector spaces. Retrieved chunks are wrong and similarity scores are meaningless.
 
-- [ ] **Story ingestion:** Often missing parser confidence and source anchors; verify each extracted assertion links back to text spans.
-- [ ] **Timeline view:** Often missing uncertainty and narrative-order/story-order distinction; verify flashbacks and simultaneous events render correctly.
-- [ ] **Character graph:** Often missing alias resolution and participant-role semantics; verify one character is not split into many nodes.
-- [ ] **Manual correction:** Often missing version history and safe re-extraction behavior; verify edits survive pipeline upgrades.
-- [ ] **Knowledge view:** Often missing POV scoping; verify the system can represent false beliefs and later reveals.
-- [ ] **Quality gate:** Often missing whole-story regression tests; verify chapter-scale and full-project evaluation sets exist.
+**Prevention:**
+Hardcode the embedding model name in a single configuration constant shared by both indexing and retrieval paths. Add a startup assertion that the embedding model in the vector index metadata matches the configured retrieval model.
 
-## Recovery Strategies
+**Phase to address:** Character conversation retrieval implementation.
 
-When pitfalls occur despite prevention, how to recover.
+---
 
-| Pitfall | Recovery Cost | Recovery Steps |
-|---------|---------------|----------------|
-| Evidence-less extraction | HIGH | Add assertion/evidence tables, backfill provenance where possible, and mark unsupported legacy facts as low-trust until reviewed |
-| Binary graph schema | HIGH | Introduce canonical event nodes and migrate relationship data into event/assertion records with compatibility views |
-| Oversimplified time model | HIGH | Add temporal relation layer, uncertainty fields, and recompute timelines from constraints instead of flat timestamps |
-| Cross-chunk incoherence | MEDIUM | Build reconciliation jobs for aliases/coreference, regenerate canonical IDs, and add document-level regression tests |
-| No edit versioning | HIGH | Freeze destructive reprocessing, add revision history, migrate current state to versioned assertions, then resume extraction updates |
-| Hairball visualization | MEDIUM | Replace default whole-graph view with scoped subgraph entry points and cached summaries |
-| Weak eval harness | MEDIUM | Create a gold-story benchmark pack, encode user-facing acceptance tests, and require regression pass before shipping |
+### Pitfall 12: Arc CRUD API does not validate event membership before assignment
 
-## Pitfall-to-Phase Mapping
+**What goes wrong:**
+A user assigns an event to an arc. The arc belongs to project A. The event belongs to project B. The API accepts the assignment without a project ownership check. Events from different projects appear in the same arc.
 
-How roadmap phases should address these pitfalls.
+**Prevention:**
+Arc assignment must validate that the event's `project_id` matches the arc's `project_id`. This is a backend validation, not a UI concern. Add this as a constraint at the service layer, not just as a UI filter.
 
-| Pitfall | Prevention Phase | Verification |
-|---------|------------------|--------------|
-| Extraction treated as truth | Extraction foundation and provenance model | Every entity/event/relation shows source evidence, confidence, and review state |
-| Binary schema for narrative facts | Canonical narrative schema and storage design | One complex scene can be represented without custom JSON hacks or duplicated facts |
-| Oversimplified time | Temporal representation and reasoning layer | The same project supports narrative order, world chronology, uncertainty, and relative constraints |
-| Chunk-local extraction | Document-level extraction and reconciliation | Whole-story ingestion keeps aliases, cross-paragraph arguments, and chapter-spanning relations coherent |
-| No POV / knowledge-state model | Knowledge-state model and POV-aware views | Users can ask who knew a fact at a given point and get defensible results |
-| No edit versioning | Editing workflow, versioning, and reprocessing rules | Re-extraction preserves accepted edits and exposes a diff |
-| Hairball graph UX | Exploration UX and graph interaction design | Users answer concrete story questions faster in scoped views than in full-graph views |
-| Weak evaluation | Evaluation harness and acceptance criteria | Release gates include whole-story, timeline, POV, and edit-survival regressions |
+**Phase to address:** Arc management API implementation.
+
+---
+
+### Pitfall 13: Conversation session has no timeout, holding Ollama context indefinitely
+
+**What goes wrong:**
+A conversation session is started but the user navigates away. The session object persists in memory, holding the LlamaIndex chat engine and Ollama connection alive. Under concurrent usage, multiple zombie sessions exhaust memory.
+
+**Prevention:**
+Implement a TTL on conversation sessions. After N minutes of inactivity (e.g., 30 minutes), clean up the session. Store conversation history in the database, not in-process memory, so sessions can be reconstructed if the user returns.
+
+**Phase to address:** Character conversation session management.
+
+---
+
+## Phase-Specific Warnings
+
+| Phase Topic | Likely Pitfall | Mitigation |
+|-------------|---------------|------------|
+| Arc extraction LLM call | Over-segmentation into one arc per event | Explicit min/max arc count in prompt, definition of arc provided |
+| Arc extraction LLM call | Ignores narrative_order, uses DB insertion order | Sort events by narrative_order before passing to LLM |
+| Arc extraction LLM call | Thin event descriptions degrade arc quality | Check description length, include character motivations in context |
+| Arc schema design | Re-extraction destroys user-curated arcs | Add `source` field (auto/user/merged), protect user arcs from overwrite |
+| Arc schema design | No arc-to-event ordering within an arc | Store arc-event assignments with position/order field |
+| Character conversation retrieval | Knowledge boundary leak (future events surface) | WHERE narrative_order <= boundary on every vector query |
+| Character conversation retrieval | Retrieval miss leads to hallucination | Hybrid retrieval (vector + full-text), similarity threshold check |
+| Character conversation retrieval | Wrong embedding model used at query time | Single shared embedding model constant, startup assertion |
+| Character conversation API | Ollama silent truncation | Set num_ctx >= 8192 per-request, implement token budget tracker |
+| Character conversation API | LlamaIndex ChatMemoryBuffer ValueError | Set token_limit to match num_ctx, pre-trim context to fit |
+| Character conversation API | Streaming blocks FastAPI process | Use astream_chat + StreamingResponse async generator |
+| Character conversation API | Zombie sessions exhausting memory | Session TTL + database-backed history storage |
+| Character persona prompt | Character sounds like a fact sheet | Include voice_description field, first-person framing |
+| Arc management UI | User cannot tell auto vs. manual arcs | Surface `source` field in UI, distinct visual treatment |
+
+---
+
+## Trust Risks for Fan Audience
+
+These are specific failure modes that break trust with fans and lore explorers, ordered by severity.
+
+| Risk | Trust Impact | Root Cause | Prevention |
+|------|-------------|------------|------------|
+| Character references future events (spoiler) | CRITICAL — irreversible for some users | Retrieval not filtered by narrative_order | Hard WHERE clause on narrative_order at retrieval layer |
+| Character invents story facts that are wrong | HIGH — repeated incidents kill feature adoption | Retrieval miss + LLM confabulation | Hybrid retrieval, similarity threshold, explicit "I don't know" instruction |
+| Character changes voice mid-session (persona drift) | HIGH — fans notice character accuracy immediately | Ollama context truncation mid-session | Token budget management, num_ctx configuration |
+| Arc names make no sense relative to story | MEDIUM — lowers arc feature value | Over-segmentation or thin event descriptions | Arc granularity controls, description quality check |
+| User loses manually named arcs after reprocessing | MEDIUM — teaches users not to trust the system | Re-extraction overwrites curated arcs | source field + protected arc types |
+| Character answers with generic LLM voice | MEDIUM — feature feels cheap | Missing voice_description in persona prompt | Add voice characterization to character model |
+| Conversation crashes at session start | LOW (visible as bug, not as trust erosion) | ChatMemoryBuffer token limit ValueError | Token budget check before buffer creation |
+
+---
+
+## Integration-Specific Warnings
+
+### Ollama + llama3.2 in Docker Compose
+
+- Default `num_ctx` is 2048. For conversations, this is too small. Set to 8192 minimum.
+- Increasing `num_ctx` from 2048 to 8192 adds ~2-4 GB RAM consumption. Test in the Docker Compose environment before committing.
+- Ollama does not return a warning when context is truncated. Instrument the token count yourself.
+- If VRAM is insufficient for the requested `num_ctx`, Ollama inference slows dramatically or fails silently. Cap at a value tested in the target Docker environment.
+- Ollama's streaming API works but requires specific integration with LlamaIndex's async interface. Use `astream_chat`, not `stream_chat`.
+
+### LlamaIndex + pgvector
+
+- `ChatMemoryBuffer.token_limit` must be set to match `num_ctx`. Default mismatch causes ValueError at session start with rich persona prompts.
+- pgvector similarity search does not support WHERE on metadata columns by default — you must use the filter parameter in LlamaIndex's vector store query or write raw SQL with WHERE clause before similarity computation.
+- The existing `narrative_order` on events is the correct filter column. Verify the LlamaIndex query path passes this filter through to the SQL layer, not just as a post-filter on results.
+- Hybrid search (vector + BM25/full-text) requires PostgreSQL `tsvector` on chunk content. If not already present, add a migration. Hybrid retrieval improves recall from ~62% to ~84%.
+
+### Existing v1.0 RAG Pipeline
+
+- The RAG pipeline is wired but not active by default in extraction (`retrieval_context` must be explicitly requested per PROJECT.md). Do not confuse extraction retrieval with conversation retrieval — these are different call sites.
+- The `nomic-embed-text` embedding model used in Phase 9 indexing must be the same model used when embedding conversation queries. Confirm the model name in both the indexer configuration and the conversation retrieval path.
+
+---
 
 ## Sources
 
-- Neo4j, “What is graph data modeling?” https://neo4j.com/docs/getting-started/data-modeling/  [HIGH]
-- Neo4j, “Graph modeling tips” https://neo4j.com/docs/getting-started/data-modeling/modeling-tips/  [HIGH]
-- Neo4j, “Modeling designs” https://neo4j.com/docs/getting-started/data-modeling/modeling-designs/  [HIGH]
-- Neo4j GraphAcademy, “Common Graph Structures” https://neo4j.com/graphacademy/training-gdm-40/04-common-graph-structures/  [HIGH]
-- Cytoscape.js blog, “Using layouts” https://blog.js.cytoscape.org/2020/05/11/layouts/  [MEDIUM]
-- spaCy API, “Scorer” https://spacy.io/api/scorer  [HIGH]
-- spaCy API, “EntityRuler” https://spacy.io/api/entityruler/  [HIGH]
-- Prodigy docs, “Review” https://prodi.gy/docs/review/  [HIGH]
-- Wang and Weiss, “A Large-Language Model Framework for Relative Timeline Extraction from PubMed Case Reports” https://pmc.ncbi.nlm.nih.gov/articles/PMC12306810/  [MEDIUM]
-- Zhou et al., “Temporal Reasoning on Implicit Events from Distant Supervision” https://aclanthology.org/2021.naacl-main.107/  [HIGH]
-- Zhang et al., “Narrative-of-Thought: Improving Temporal Reasoning of Large Language Models via Recounted Narratives” https://aclanthology.org/2024.findings-emnlp.963/  [HIGH]
-- Wei et al., “Are LLMs Good Annotators for Discourse-level Event Relation Extraction?” https://aclanthology.org/2024.findings-emnlp.1/  [HIGH]
-- Wang et al., “MAVEN-ERE: A Unified Large-scale Dataset for Event Coreference, Temporal, Causal, and Subevent Relation Extraction” https://aclanthology.org/2022.emnlp-main.60/  [HIGH]
-- Ding et al., “Temporal Fact Reasoning over Hyper-Relational Knowledge Graphs” https://aclanthology.org/2024.findings-emnlp.20/  [HIGH]
-- Jiang et al., “Towards Explainable Temporal Reasoning in Large Language Models: A Structure-Aware Generative Framework” https://aclanthology.org/2025.findings-acl.378/  [HIGH]
+- Ollama context window issues: https://github.com/ollama/ollama/issues/6286 [HIGH — official issue tracker]
+- Ollama num_ctx guide: https://www.serverman.co.uk/ai/ollama/ollama-context-window/ [MEDIUM]
+- Ollama context truncation behavior: https://news.ycombinator.com/item?id=42833427 [MEDIUM — corroborated by multiple users]
+- LlamaIndex streaming FastAPI issues: https://github.com/run-llama/llama_index/issues/10517 [HIGH — official issue tracker]
+- LlamaIndex ChatMemoryBuffer token_limit: https://github.com/run-llama/llama_index/discussions/10607 [HIGH — official community]
+- LlamaIndex FastAPI streaming guide: https://www.restack.io/docs/llamaindex-knowledge-llamaindex-fastapi-streaming [MEDIUM]
+- RAG hallucination and retrieval gaps: https://www.k2view.com/blog/rag-hallucination/ [MEDIUM]
+- Hybrid search pgvector recall improvement: https://dev.to/lpossamai/building-hybrid-search-for-rag-combining-pgvector-and-full-text-search-with-reciprocal-rank-fusion-6nk [MEDIUM]
+- Temporal RAG for narrative ordering: https://arxiv.org/html/2507.22917 [HIGH — peer reviewed]
+- Character hallucination in roleplay: https://aclanthology.org/2025.coling-main.494.pdf [HIGH — peer reviewed]
+- Narrative arc segmentation subjectivity: https://aclanthology.org/2022.wnu-1.1.pdf [HIGH — peer reviewed]
+- Multi-agent arc extraction for TV series: https://arxiv.org/html/2503.04817v1 [MEDIUM — recent]
+- Story consistency bugs in LLMs: https://arxiv.org/html/2603.05890v1 [HIGH — peer reviewed]
+- Fan community trust and AI transparency: https://www.tandfonline.com/doi/full/10.1080/10447318.2025.2531272 [HIGH — peer reviewed]
+- RAG retrieval strategy mistakes: https://ranjankumar.in/rag-wrong-retrieval-strategy [MEDIUM]
 
 ---
-*Pitfalls research for: narrative intelligence platforms*
-*Researched: 2026-04-09*
+*Pitfalls research for: v1.1 arc detection and character conversations*
+*Researched: 2026-05-07*

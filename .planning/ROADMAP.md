@@ -1,154 +1,142 @@
 # Roadmap: Narrative Intelligence Platform
 
-## Overview
+## Milestones
 
-This roadmap delivers an exploration-first lore product in the order the architecture requires: establish a canonical evidence-bearing project model, add durable ingestion and reprocessing, make extraction reviewable and correctable, then ship the character and timeline explorer before introducing relationship-heavy and knowledge-state views. The sequence is intentionally trust-first so fans can inspect and refine story data instead of being asked to believe opaque model output.
+- ✅ **v1.0 MVP** — Phases 1–9 (shipped 2026-04-22)
+- 🚧 **v1.1 Story Arcs & Character Conversations** — Phases 10–15 (in progress)
 
 ## Phases
 
-**Phase Numbering:**
-- Integer phases (1, 2, 3): Planned milestone work
-- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+<details>
+<summary>✅ v1.0 MVP (Phases 1–9) — SHIPPED 2026-04-22</summary>
 
-Decimal phases appear between their surrounding integers in numeric order.
+- [x] **Phase 1: Canonical Story Foundation** - 5/5 plans — completed 2026-04-10
+- [x] **Phase 2: Ingestion Orchestration** - 3/3 plans — completed 2026-04-10
+- [x] **Phase 3: Reviewable Extraction** - 3/3 plans — completed 2026-04-11
+- [x] **Phase 4: Manual Curation** - 4/4 plans — completed 2026-04-11
+- [x] **Phase 5: Exploration UI** - 4/4 plans — completed 2026-04-11
+- [x] **Phase 6: Relationship & Knowledge Views** - 2/2 plans — completed 2026-04-11
+- [x] **Phase 7: UI Polish & Interactivity** - 6/6 plans — completed 2026-04-11
+- [x] **Phase 8: Graph Visualization** - 3/3 plans — completed 2026-04-11
+- [x] **Phase 9: Story Indexing with LlamaIndex** - 4/4 plans — completed 2026-04-21
 
-- [x] **Phase 1: Canonical Story Foundation** - Establish the persistent evidence-first project model that all later extraction and exploration depend on.
-- [x] **Phase 2: Ingestion Orchestration** - Accept supported story inputs, track processing, and support reprocessing within a single project.
-- [x] **Phase 3: Reviewable Extraction** - Produce structured characters, events, locations, and organizations as reviewable narrative records.
-- [x] **Phase 4: Manual Curation** - Let users correct extracted records and preserve those corrections as canonical project data.
-- [ ] **Phase 5: Exploration UI** - Ship the main character, timeline, evidence, search, filter, and spoiler-aware exploration surfaces.
-- [ ] **Phase 6: Relationship & Knowledge Views** - Add connected relationship navigation and the first scoped character knowledge-state view.
-- [ ] **Phase 7: UI Polish & Interactivity** - Elevate the visual quality, animation, and interactive feel of all existing surfaces into a cohesive, production-grade design.
-- [ ] **Phase 8: Graph Visualization** - Add 2D and 3D interactive graph views for character relationships and event timelines, Obsidian-style canvas navigation.
+Full phase details: `.planning/milestones/v1.0-ROADMAP.md`
+
+</details>
+
+### 🚧 v1.1 Story Arcs & Character Conversations (In Progress)
+
+**Milestone Goal:** Users can extract and organize story arcs, then have grounded in-character conversations scoped to a narrative moment.
+
+- [x] **Phase 10: Arc Data Foundation** - DB schema, migration, extraction pipeline wired (completed 2026-05-08)
+- [x] **Phase 11: Arc CRUD API** - Full arc management endpoints for create, rename, delete, event membership (completed 2026-05-08)
+- [ ] **Phase 12: Arc Exploration UI** - Arcs tab, arc browsing, narrative/chronological timeline toggle
+- [ ] **Phase 13: Conversation Backend** - Hybrid retrieval, knowledge boundary enforcement, streaming SSE endpoint
+- [ ] **Phase 14: Conversation UI** - Streaming chat panel from character detail, session persistence and resumption
+- [ ] **Phase 15: Arc & Event Conversation Entry Points** - Conversation start from arc and event context
 
 ## Phase Details
 
-### Phase 1: Canonical Story Foundation
-**Goal**: Users can create and reopen a persistent story project built on a canonical, evidence-first narrative model.
-**Depends on**: Nothing (first phase)
-**Requirements**: INGEST-01, EXTRACT-04, EXTRACT-05
+### Phase 10: Arc Data Foundation
+**Goal**: Story arcs exist in the database and are auto-populated during processing, ready for any surface to consume
+**Depends on**: Phase 9 (LlamaIndex story indexing)
+**Requirements**: ARC-01, ARC-03, ARC-08
 **Success Criteria** (what must be TRUE):
-  1. User can create a new project by uploading a story file or pasting story text.
-  2. Extracted narrative records in the project retain linked source evidence that later views can inspect.
-  3. User can reopen a previously processed project in a later session and find the same saved story data.
+  1. Processing a story document produces `story_arc` rows in the database, each with a name, description, and boundary markers
+  2. Events in a processed story have a `chronological_order` value extracted from in-world time markers, distinct from their narrative position
+  3. An event can belong to multiple arcs simultaneously via `story_arc_event` rows with no data integrity errors
+  4. Re-processing a story replaces auto-extracted arcs without deleting manually created arcs (origin field enforced)
+**Plans**: 3 plans
+
+Plans:
+- [x] 10-01-PLAN.md — Test stubs (Wave 0 Nyquist: 7 failing test stubs for ARC-01, ARC-03, ARC-08)
+- [x] 10-02-PLAN.md — Schema migration (0003_arc_data_foundation) + SQLAlchemy models (StoryArc, StoryArcEvent, chronological_order)
+- [x] 10-03-PLAN.md — Arc extraction service (heuristic + LLM grouper) + pipeline hook + [BLOCKING] migration apply
+
+### Phase 11: Arc CRUD API
+**Goal**: Users can manage arcs programmatically — the full API surface for arc and event-membership operations is available and tested
+**Depends on**: Phase 10
+**Requirements**: ARC-04, ARC-05, ARC-06
+**Success Criteria** (what must be TRUE):
+  1. A new named arc can be created for a project via API and retrieved in subsequent list calls
+  2. An event can be added to an arc and removed from it without affecting other arc memberships for that event
+  3. An arc can be renamed and the new name is reflected in all subsequent reads
+  4. An arc can be deleted and all its event-membership rows are removed with it
+**Plans**: 3 plans
+
+Plans:
+- [x] 11-01-PLAN.md — Wave 0 test stubs (10 failing tests for ARC-04, ARC-05, ARC-06)
+- [x] 11-02-PLAN.md — Pydantic schemas (arcs.py) + SQLAlchemy repository (arcs.py)
+- [x] 11-03-PLAN.md — FastAPI arc router (7 endpoints) + main.py registration
+
+### Phase 12: Arc Exploration UI
+**Goal**: Users can see, browse, and navigate story arcs in the project workspace and toggle the timeline between narrative and chronological order
+**Depends on**: Phase 11
+**Requirements**: ARC-02, ARC-07
+**Success Criteria** (what must be TRUE):
+  1. The project workspace has an Arcs tab where all arcs for the project are listed with their member events
+  2. Selecting an arc shows which events belong to it, distinguishing auto-extracted arcs from manually created ones
+  3. The timeline view has a toggle that switches event ordering between narrative order (story position) and chronological order (in-world time)
+  4. User can create, rename, and delete arcs and add/remove events from arcs directly in the UI
 **Plans**: 5 plans
-Plans:
-- [x] 01-01-PLAN.md — Bootstrap the workspace, migration tooling, and local PostgreSQL/browser test scaffold.
-- [x] 01-02-PLAN.md — Lock the camelCase API contracts, upload-aware migration, and Wave 0 tests.
-- [x] 01-03-PLAN.md — Implement canonical backend persistence, real single-file upload storage, and FastAPI endpoints.
-- [x] 01-04-PLAN.md — Build the Next.js project-first creation flow for pasted text and uploaded-file intake.
-- [x] 01-05-PLAN.md — Implement autosave UX and deterministic reopen-to-overview behavior.
 
-### Phase 2: Ingestion Orchestration
-**Goal**: Users can send supported story inputs through a durable processing workflow and rerun that workflow without fragmenting project history.
-**Depends on**: Phase 1
-**Requirements**: INGEST-02, INGEST-03, INGEST-04
-**Success Criteria** (what must be TRUE):
-  1. User can submit PDF, DOCX, EPUB, TXT, and pasted text through the same story-ingestion flow.
-  2. User can see processing status from ingestion start through extraction completion.
-  3. User can rerun processing for an existing project without creating a duplicate project.
-**Plans**: 3 plans
 Plans:
-- [x] 02-01-PLAN.md — Lock durable processing-run persistence, status contracts, and rerun-safe activation semantics.
-- [x] 02-02-PLAN.md — Implement adapter-based normalization plus the FastAPI lifespan worker and transactional queue claims.
-- [x] 02-03-PLAN.md — Wire project-centered submit, polling status, and rerun behavior into the existing overview API and web flow.
+- [ ] 12-01-PLAN.md — Wave 0: failing pytest stubs for chronologicalOrder in timeline response (ARC-07)
+- [ ] 12-02-PLAN.md — Wave 1: backend chronologicalOrder schema extension + frontend arc contracts + API client functions
+- [ ] 12-03-PLAN.md — Wave 2: ProjectArcsView + ProjectArcCard + ProjectArcEventPicker components (ARC-02)
+- [ ] 12-04-PLAN.md — Wave 2: ProjectTimelineView order toggle + arc-name badges (ARC-07)
+- [ ] 12-05-PLAN.md — Wave 3: Workspace wiring — 5th Arcs tab + eventArcMap + grid-cols-5
 
-### Phase 3: Reviewable Extraction
-**Goal**: The system can turn a story into structured narrative records that are ready for user review rather than opaque raw output.
-**Depends on**: Phase 2
-**Requirements**: EXTRACT-01, EXTRACT-02, EXTRACT-03
+### Phase 13: Conversation Backend
+**Goal**: A streaming, knowledge-bounded conversation endpoint exists that responds in character using only facts the character would know up to a chosen story boundary
+**Depends on**: Phase 10
+**Requirements**: CONV-04, CONV-05, CONV-06, CONV-07, CONV-08, RETR-01, RETR-02
 **Success Criteria** (what must be TRUE):
-  1. Story processing produces structured character records for the project.
-  2. Story processing produces structured event records for the project.
-  3. Story processing produces structured location and organization records for the project.
-**Plans**: 3 plans
-Plans:
-- [x] 03-01-PLAN.md — Lock extraction config, typed result envelopes, and reviewable record response contracts with Wave 0 tests.
-- [x] 03-02-PLAN.md — Implement provider-backed extraction orchestration, revision-scoped persistence, and best-effort evidence linking.
-- [x] 03-03-PLAN.md — Expose active-revision reviewable list endpoints for characters, events, and locations/organizations.
+  1. A conversation endpoint streams token-by-token responses as server-sent events; other API endpoints remain responsive during streaming
+  2. Character responses reference only events and knowledge facts with chronological_order at or before the selected boundary — a canary event past the boundary never appears in responses
+  3. When retrieval returns no relevant context, the character responds with an in-persona "I don't know" phrase rather than confabulating plausible lore
+  4. Conversation sessions are persisted server-side; a session can be retrieved and a subsequent message appended to the existing history
+  5. Hybrid search (pgvector similarity + PostgreSQL full-text) is used for all conversation retrieval, improving recall over vector-only search
 
-### Phase 4: Manual Curation
-**Goal**: Users can correct extraction mistakes and keep those corrections as the trusted project state.
-**Depends on**: Phase 3
-**Requirements**: CURATE-01, CURATE-02, CURATE-03, CURATE-04, CURATE-05
+### Phase 14: Conversation UI
+**Goal**: Users can open a chat panel from the character detail page, send messages, see streaming responses, and resume previous conversations
+**Depends on**: Phase 13
+**Requirements**: CONV-01, CONV-07, CONV-08
 **Success Criteria** (what must be TRUE):
-  1. User can edit an extracted character record through a correction form and the change persists.
-  2. User can edit an extracted event record through a correction form and the change persists.
-  3. User can merge duplicate extracted characters into one canonical character record.
-  4. User can edit or remove an incorrect extracted relationship.
-  5. Manual corrections remain available when the project is reopened.
-**Plans**: 4 plans
-Plans:
-- [x] 04-01-PLAN.md — Add the canonical curated-record layer and evidence-backed character/event read contracts.
-- [x] 04-02-PLAN.md — Implement character/event curation mutations and canonical-over-baseline persistence.
-- [x] 04-03-PLAN.md — Add duplicate merge lineage and stable-ID relationship correction routes.
-- [x] 04-04-PLAN.md — Build the overview-integrated curation workspace and browser happy-path verification.
-**UI hint**: yes
-
-### Phase 5: Exploration UI
-**Goal**: Fans and lore explorers can inspect a story through fast, evidence-backed character and timeline interfaces.
-**Depends on**: Phase 4
-**Requirements**: CHAR-01, CHAR-02, TIME-01, TIME-02, TIME-03, TIME-04, EXP-01, EXP-02, EXP-04
-**Success Criteria** (what must be TRUE):
-  1. User can browse a visual character view and open a character page with aliases, summary, related entities, and source evidence.
-  2. User can browse extracted events in a timeline interface that makes event ordering and metadata explorable.
-  3. User can filter timeline and exploration views by character, location, or story section when that data exists.
-  4. User can inspect source evidence for timeline events and search across characters, events, locations, organizations, and aliases within the project.
-  5. User can limit exploration to a selected chapter, episode, or equivalent story-progress boundary to reduce spoilers.
-**Plans**: 4 plans
-Plans:
-- [ ] 05-01-PLAN.md — Lock shared backend exploration contracts for characters, timeline, search, filters, and spoiler boundaries.
-- [ ] 05-02-PLAN.md — Build the project-scoped character atlas and evidence-backed character detail surface.
-- [ ] 05-03-PLAN.md — Build the readable timeline explorer and inline evidence drawer.
-- [ ] 05-04-PLAN.md — Connect shared search, filters, spoiler boundaries, and browser verification across exploration views.
-**UI hint**: yes
-
-### Phase 6: Relationship & Knowledge Views
-**Goal**: Users can navigate the connected story graph and inspect the first scoped knowledge-state view without leaving the exploration context.
-**Depends on**: Phase 5
-**Requirements**: CHAR-03, REL-01, REL-02, KNOW-01, EXP-03
-**Success Criteria** (what must be TRUE):
-  1. User can navigate from a character to related events and relationships without losing project context.
-  2. User can inspect extracted relationships and the narrative evidence supporting each relationship.
-  3. User can view the extracted knowledge state for a character within the supported v1 scope.
+  1. A "Chat" button on the character detail page opens a conversation panel pre-populated with the character's name and the selected knowledge boundary
+  2. Messages stream token-by-token into the chat panel using fetch() + ReadableStream; the boundary label is always visible
+  3. Previous conversations for a project are listed and can be resumed, restoring the full prior message history
+  4. Conversation history sent per-turn is capped client-side to prevent context overflow
 **Plans**: TBD
 **UI hint**: yes
 
-### Phase 7: UI Polish & Interactivity
-**Goal**: All exploration and curation surfaces are visually polished, animated, and feel cohesive — the product matches the quality of the story data it presents.
-**Depends on**: Phase 6
-**Requirements**: UI-01, UI-02, UI-03
+### Phase 15: Arc & Event Conversation Entry Points
+**Goal**: Users can start a character conversation from an arc or a specific event, with the knowledge boundary pre-set to that arc's end or event's position
+**Depends on**: Phase 14
+**Requirements**: CONV-02, CONV-03
 **Success Criteria** (what must be TRUE):
-  1. Character atlas, timeline, relationships tab, curation workspace, and evidence drawer share a consistent, intentional visual language (typography, color, spacing, elevation).
-  2. Interactive transitions — panel opens, card selections, drawer animations, tab switches — use smooth micro-animations that reinforce spatial context.
-  3. The product feels cohesive and production-grade across all views, with no jarring style inconsistencies between phases.
-**Plans**: TBD
-**UI hint**: yes
-
-### Phase 8: Graph Visualization
-**Goal**: Users can explore the story's character relationships and event timeline as an interactive 2D or 3D graph, Obsidian-canvas style, within the existing project context.
-**Depends on**: Phase 6
-**Requirements**: GRAPH-01, GRAPH-02, GRAPH-03, GRAPH-04
-**Success Criteria** (what must be TRUE):
-  1. User can view all character relationships as an interactive 2D force-directed graph inside the project exploration workspace.
-  2. User can switch to a 3D graph mode for both the character relationship graph and the event timeline graph.
-  3. Clicking a node in the graph opens the entity's detail panel without leaving the graph view — navigation stays in context.
-  4. The graph respects shared search, filter, and spoiler-boundary state from the rest of the exploration workspace.
+  1. A specific event in the timeline has a "Chat" action that opens a conversation with the knowledge boundary pre-set to that event's chronological position
+  2. An arc detail view has a "Chat" action that opens a conversation with the boundary pre-set to the chronological endpoint of the arc's events
+  3. The pre-set boundary from an arc or event entry point is visible and editable in the conversation panel before sending the first message
 **Plans**: TBD
 **UI hint**: yes
 
 ## Progress
 
-**Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
-
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Canonical Story Foundation | 5/5 | Complete | 2026-04-10 |
-| 2. Ingestion Orchestration | 3/3 | Complete | 2026-04-10 |
-| 3. Reviewable Extraction | 3/3 | Complete | 2026-04-11 |
-| 4. Manual Curation | 4/4 | Complete | 2026-04-11 |
-| 5. Exploration UI | 4/4 | Executed | - |
-| 6. Relationship & Knowledge Views | 0/TBD | Not started | - |
-| 7. UI Polish & Interactivity | 0/TBD | Not started | - |
-| 8. Graph Visualization | 0/TBD | Not started | - |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Canonical Story Foundation | v1.0 | 5/5 | Complete | 2026-04-10 |
+| 2. Ingestion Orchestration | v1.0 | 3/3 | Complete | 2026-04-10 |
+| 3. Reviewable Extraction | v1.0 | 3/3 | Complete | 2026-04-11 |
+| 4. Manual Curation | v1.0 | 4/4 | Complete | 2026-04-11 |
+| 5. Exploration UI | v1.0 | 4/4 | Complete | 2026-04-11 |
+| 6. Relationship & Knowledge Views | v1.0 | 2/2 | Complete | 2026-04-11 |
+| 7. UI Polish & Interactivity | v1.0 | 6/6 | Complete | 2026-04-11 |
+| 8. Graph Visualization | v1.0 | 3/3 | Complete | 2026-04-11 |
+| 9. Story Indexing with LlamaIndex | v1.0 | 4/4 | Complete | 2026-04-21 |
+| 10. Arc Data Foundation | v1.1 | 3/3 | Complete    | 2026-05-08 |
+| 11. Arc CRUD API | v1.1 | 3/3 | Complete    | 2026-05-08 |
+| 12. Arc Exploration UI | v1.1 | 0/5 | Not started | - |
+| 13. Conversation Backend | v1.1 | 0/? | Not started | - |
+| 14. Conversation UI | v1.1 | 0/? | Not started | - |
+| 15. Arc & Event Conversation Entry Points | v1.1 | 0/? | Not started | - |

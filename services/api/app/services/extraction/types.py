@@ -30,6 +30,24 @@ class ExtractionRecordBase(ExtractionModel):
     attributes: dict[str, Any] = Field(default_factory=dict)
     evidence: list[EvidenceSnippet] = Field(default_factory=list)
 
+    @field_validator("evidence", mode="before")
+    @classmethod
+    def coerce_evidence(cls, v: object) -> object:
+        """Coerce plain strings to EvidenceSnippet dicts.
+
+        Some LLMs (e.g. llama3.2) return evidence as a list of raw strings
+        instead of {"excerpt_text": ..., "relationship_type": ...} objects.
+        """
+        if not isinstance(v, list):
+            return v
+        coerced = []
+        for item in v:
+            if isinstance(item, str):
+                coerced.append({"excerpt_text": item, "relationship_type": "supports"})
+            else:
+                coerced.append(item)
+        return coerced
+
 
 class CharacterExtractionRecord(ExtractionRecordBase):
     record_type: Literal["character"]

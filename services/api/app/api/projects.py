@@ -16,6 +16,7 @@ from app.repositories.projects import (
     create_project,
     get_project,
     get_project_for_update,
+    list_projects,
 )
 from app.schemas.projects import (
     AutosaveProjectRequest,
@@ -28,6 +29,7 @@ from app.schemas.projects import (
     ExplorationCharacterDetailResponse,
     ExplorationCharacterListResponse,
     ExplorationQueryParams,
+    ExplorationRelationshipListResponse,
     ExplorationSearchResponse,
     ExplorationTimelineResponse,
     NarrativeRecordListItemResponse,
@@ -48,6 +50,7 @@ from app.services.project_curation import (
 from app.services.project_exploration import (
     get_project_exploration_character_detail,
     list_project_exploration_characters,
+    list_project_exploration_relationships_response,
     list_project_exploration_timeline_response,
     search_project_exploration_response,
 )
@@ -108,6 +111,14 @@ async def _create_upload_project(request: Request, session: Session) -> dict[str
     enqueue_processing_run(session, project=project, run_kind="initial")
     project_with_runs = get_project_with_runs(session, project.id)
     return build_project_create_response(project_with_runs).model_dump(by_alias=True)
+
+
+@router.get("", response_model=list[ProjectOverviewResponse])
+def list_projects_endpoint(
+    session: Session = Depends(get_session),
+):
+    projects = list_projects(session)
+    return [build_project_overview(p).model_dump(by_alias=True) for p in projects]
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED, response_model=ProjectCreateResponse)
@@ -458,6 +469,25 @@ def get_project_exploration_search(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return search_project_exploration_response(
+        session,
+        project_id=project_id,
+        params=params,
+    )
+
+
+@router.get(
+    "/{project_id}/exploration/relationships",
+    response_model=ExplorationRelationshipListResponse,
+)
+def get_project_exploration_relationships(
+    project_id: UUID,
+    params: ExplorationQueryParams = Depends(),
+    session: Session = Depends(get_session),
+):
+    project = get_project(session, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return list_project_exploration_relationships_response(
         session,
         project_id=project_id,
         params=params,

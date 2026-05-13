@@ -15,6 +15,8 @@ from app.schemas.projects import (
     ExplorationFilterMetadataResponse,
     ExplorationFilterOptionResponse,
     ExplorationQueryParams,
+    ExplorationRelationshipItemResponse,
+    ExplorationRelationshipListResponse,
     ExplorationSearchResponse,
     ExplorationSearchResultResponse,
     ExplorationTimelineItemResponse,
@@ -195,6 +197,61 @@ def search_project_exploration_response(
 ) -> ExplorationSearchResponse:
     results, filters = search_project_exploration(session, project_id=project_id, params=params)
     return ExplorationSearchResponse(results=results, filters=filters)
+
+
+def list_project_exploration_relationships_response(
+    session: Session,
+    *,
+    project_id: UUID,
+    params: ExplorationQueryParams,
+) -> ExplorationRelationshipListResponse:
+    views = list_project_exploration_views(session, project_id=project_id, record_types=["character"])
+
+    # Build name→record_id lookup for target resolution
+    name_to_id: dict[str, str] = {
+        v.canonical_name.casefold(): str(v.record_id) for v in views
+    }
+    # Also index aliases
+    for v in views:
+        aliases = v.attributes.get("aliases")
+        if isinstance(aliases, list):
+            for alias in aliases:
+                if isinstance(alias, str) and alias.strip():
+                    name_to_id.setdefault(alias.strip().casefold(), str(v.record_id))
+
+    filters = _build_filter_metadata(views)
+    items: list[ExplorationRelationshipItemResponse] = []
+
+    for view in views:
+        relationships = view.attributes.get("relationships")
+        if not isinstance(relationships, list):
+            continue
+        for rel in relationships:
+            if not isinstance(rel, dict):
+                continue
+            target_name = str(rel.get("targetName") or rel.get("name") or "").strip()
+            if not target_name:
+                continue
+            rel_type = str(rel.get("relationshipType") or rel.get("relationship_type") or "related").strip()
+            summary = str(rel.get("summary") or "").strip() or None
+            rel_id = str(rel.get("id") or f"{view.record_id}:{target_name}:{rel_type}")
+            target_id = name_to_id.get(target_name.casefold(), rel_id + ":target")
+
+            items.append(ExplorationRelationshipItemResponse(
+                relationshipId=rel_id,
+                sourceRecordId=str(view.record_id),
+                sourceCanonicalName=view.canonical_name,
+                sourceRecordType="character",
+                targetRecordId=target_id,
+                targetCanonicalName=target_name,
+                targetRecordType="character",
+                relationshipType=rel_type,
+                summary=summary,
+                evidenceCount=0,
+                evidence=[],
+            ))
+
+    return ExplorationRelationshipListResponse(items=items, filters=filters)
 
 
 def _build_timeline_item(view: CuratedRecordView) -> ExplorationTimelineItemResponse:

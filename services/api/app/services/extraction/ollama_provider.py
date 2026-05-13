@@ -40,9 +40,9 @@ class OllamaExtractionProvider:
             method="POST",
         )
         try:
-            with request.urlopen(http_request, timeout=60) as response:
+            with request.urlopen(http_request, timeout=300) as response:
                 body = json.loads(response.read().decode("utf-8"))
-        except error.URLError as exc:
+        except (error.URLError, TimeoutError, OSError) as exc:
             raise ExtractionError("Extraction failed because the Ollama provider could not be reached.") from exc
         except json.JSONDecodeError as exc:
             raise ExtractionError("Extraction failed because the Ollama response was not valid JSON.") from exc

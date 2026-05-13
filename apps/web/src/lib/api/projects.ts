@@ -10,6 +10,7 @@ import type {
   ExplorationCharacterDetailResponse,
   ExplorationCharacterListResponse,
   ExplorationQueryParams,
+  ExplorationRelationshipListResponse,
   ExplorationSearchResponse,
   ExplorationTimelineResponse,
   ProcessingStatusResponse,
@@ -150,6 +151,10 @@ export async function autosaveProject(
   });
   cacheRecentProject(project);
   return project;
+}
+
+export async function listProjects(): Promise<ProjectOverviewResponse[]> {
+  return requestJson<ProjectOverviewResponse[]>(projectsEndpoint());
 }
 
 export async function getProject(projectId: string): Promise<ProjectOverviewResponse> {
@@ -316,5 +321,14 @@ export async function getProjectExplorationSearch(
 ): Promise<ExplorationSearchResponse> {
   return requestJson<ExplorationSearchResponse>(
     `${projectsEndpoint()}/${projectId}/exploration/search${explorationSearchParams(params)}`,
+  );
+}
+
+export async function getProjectExplorationRelationships(
+  projectId: string,
+  params: ExplorationQueryParams,
+): Promise<ExplorationRelationshipListResponse> {
+  return requestJson<ExplorationRelationshipListResponse>(
+    `${projectsEndpoint()}/${projectId}/exploration/relationships${explorationSearchParams(params)}`,
   );
 }

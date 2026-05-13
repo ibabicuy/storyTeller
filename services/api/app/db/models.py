@@ -61,6 +61,10 @@ class Project(Base, TimestampMixin):
         back_populates="project",
         cascade="all, delete-orphan",
     )
+    story_arcs: Mapped[list["StoryArc"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
     processing_runs: Mapped[list["ProcessingRun"]] = relationship(
         back_populates="project",
         cascade="all, delete-orphan",
@@ -120,6 +124,8 @@ class ProjectRevision(Base):
     revision_number: Mapped[int] = mapped_column(Integer)
     change_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    embedding_provider: Mapped[str | None] = mapped_column(nullable=True)
+    embedding_dimensions: Mapped[int | None] = mapped_column(nullable=True)
 
     project: Mapped[Project] = relationship(
         back_populates="revisions",
@@ -143,6 +149,7 @@ class NarrativeRecord(Base, TimestampMixin):
     canonical_name: Mapped[str] = mapped_column(Text)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     attributes_json: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    chronological_order: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     project: Mapped[Project] = relationship(back_populates="narrative_records")
     project_revision: Mapped[ProjectRevision | None] = relationship(
@@ -166,7 +173,7 @@ class ProcessingRun(Base, TimestampMixin):
             name="ck_processing_run_run_kind",
         ),
         CheckConstraint(
-            "stage in ('queued', 'normalizing', 'extracting', 'completed', 'failed')",
+            "stage in ('queued', 'normalizing', 'indexing', 'extracting', 'completed', 'failed')",
             name="ck_processing_run_stage",
         ),
     )
@@ -283,3 +290,39 @@ class CuratedRecord(Base, TimestampMixin):
         foreign_keys=[merged_into_id],
         remote_side=[id],
     )
+
+
+class StoryArc(Base, TimestampMixin):
+    __tablename__ = "story_arc"
+    __table_args__ = (
+        CheckConstraint(
+            "origin in ('extracted', 'manual')",
+            name="ck_story_arc_origin",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    origin: Mapped[str] = mapped_column(Text, default="extracted")
+
+    project: Mapped["Project"] = relationship(back_populates="story_arcs")
+    arc_events: Mapped[list["StoryArcEvent"]] = relationship(
+        back_populates="arc",
+        cascade="all, delete-orphan",
+    )
+
+
+class StoryArcEvent(Base):
+    __tablename__ = "story_arc_event"
+
+    arc_id: Mapped[UUID] = mapped_column(
+        ForeignKey("story_arc.id", ondelete="CASCADE"), primary_key=True
+    )
+    event_id: Mapped[UUID] = mapped_column(
+        ForeignKey("narrative_record.id", ondelete="CASCADE"), primary_key=True
+    )
+
+    arc: Mapped["StoryArc"] = relationship(back_populates="arc_events")
+    event: Mapped["NarrativeRecord"] = relationship()

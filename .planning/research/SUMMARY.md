@@ -1,195 +1,234 @@
-# Project Research Summary
+# Research Summary — v1.1 Story Arcs & Character Conversations
 
-**Project:** Narrative Intelligence Platform
-**Domain:** Web-based narrative intelligence platform for story ingestion, extraction, exploration, and correction
-**Researched:** 2026-04-09
-**Confidence:** HIGH
+**Synthesized:** 2026-05-07
+**Sources:** STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md
+**Milestone:** v1.1 Story Arcs & Character Conversations (Narrative Intelligence Platform)
+
+---
 
 ## Executive Summary
 
-This is an evidence-first narrative analysis product, not a generic AI chat app. The credible way to build it is as a browser-based exploration surface on top of an asynchronous extraction pipeline, with PostgreSQL as the canonical record, provenance on every assertion, and rebuildable projections for graph, timeline, and search views. The research is aligned on one point: the product only becomes trustworthy if extraction output is treated as reviewable structure, not final truth.
+v1.1 adds two related but separable capabilities on top of a validated v1.0 foundation: arc extraction (grouping extracted events into narrative threads) and character conversations (streaming, knowledge-scoped in-character chat). The existing architecture supports both with minimal new dependencies — one new Python library (`ollama>=0.5`), zero new npm packages, and two new database tables. All the hard infrastructure (pgvector indexing, LlamaIndex retrieval, the curated-record overlay system, spoiler-boundary filtering, SSE support in FastAPI) is already present. The primary engineering challenge is not plumbing — it is correctness: arc grouping quality and conversation knowledge-boundary enforcement are both easy to get technically "working" while remaining fundamentally broken for the target audience.
 
-The recommended implementation is a split stack: Next.js 16 and React 19 for the UI, FastAPI and Pydantic for the ingestion and domain API, Docling plus structured LLM extraction for document parsing, Temporal for durable reprocessing, PostgreSQL plus pgvector for canonical data, and Neo4j for the operational relationship graph once graph editing becomes real. Architecturally, the order matters more than feature breadth: lock the canonical schema and provenance model first, then ingestion and extraction runs, then reviewable character and event workflows, and only after that build richer timeline, knowledge-state, and graph experiences.
+The fan and lore-explorer audience has a low tolerance for two specific failures: spoiler leakage (a character referencing events beyond the selected narrative boundary) and invented facts (the character confabulating plausible-sounding lore not in the story data). Both failures are trust-breaking in ways that are hard to recover from. Research confirms that standard RAG plus a lite persona prompt is insufficient — knowledge-boundary enforcement must be a hard WHERE clause on retrieval, not just a prompt instruction, and the system prompt must be engineered specifically around character knowledge gaps. This means conversation correctness must be designed and tested before the conversation UI ships, not after.
 
-The main risk is overclaiming precision before the narrative model can support it. Timeline certainty, cross-chunk coherence, alias resolution, and knowledge-state reasoning are all failure points that can destroy trust if exposed too early as “facts.” The mitigation is equally clear in the research: event-centered modeling, explicit uncertainty, human-in-the-loop review, versioned edits, targeted reprocessing, and phased rollout of advanced reasoning features after the correction loop is stable.
+Arc extraction carries its own correctness risk: without explicit constraints, LLMs over-segment stories into one arc per chapter, producing a redundant copy of the event timeline with no analytical value. The arc extraction prompt and heuristic grouper must encode what a narrative arc means (a conflict, transformation, or goal spanning multiple scenes) and enforce minimum arc span length. Schema design must protect user-curated arc names and groupings from being overwritten on reprocessing — the same curated-record-overlay discipline that worked for events must be applied to arcs from day one.
+
+---
 
 ## Key Findings
 
-### Recommended Stack
+### Stack Additions (from STACK.md)
 
-The stack recommendation is unusually coherent across the product shape. Use TypeScript and Next.js for the interaction-heavy web app, but keep ingestion, parsing, extraction, and workflow orchestration in Python where the document and LLM ecosystem is materially stronger. Keep Postgres as the source of truth even if Neo4j is introduced early for traversal-heavy views; that preserves auditability, diffability, and rebuildability when extraction logic changes.
+**Add exactly one new library:**
 
-The most important stack decision is not “which library” but “which system owns truth.” Postgres should own projects, documents, entities, events, provenance, revisions, and edit history. Neo4j, search, and embedding layers should stay downstream projections. That choice directly supports the correction-heavy MVP and avoids the graph-first anti-pattern called out in the research.
+| Library | Version | Purpose |
+|---------|---------|---------|
+| `ollama` | `>=0.5,<0.7` | Structured-output arc extraction via `format=<json-schema>` (v0.5+) and async token streaming via `AsyncClient` |
 
-**Core technologies:**
-- `Next.js 16.1.x` + `React 19.2.x`: web app shell and interactive explorer UI — current standard for SSR, routing, and rich client views.
-- `FastAPI 0.135.x` + `Pydantic 2.12.x`: typed ingestion and domain API — strong fit for schema-heavy extraction and orchestration.
-- `PostgreSQL 18.3` + `pgvector 0.8.1`: canonical store plus semantic retrieval — keeps truth, revisions, and retrieval in one operational system.
-- `Neo4j 2026.01+`: operational story graph — justified once relationship traversal and graph editing are product surfaces, not just internal data.
-- `Temporal 1.23.x` + `Docling 2.78.x`: durable workflows and document parsing — required for long-running, failure-prone story ingestion.
-- `@xyflow/react`, `ECharts`, and `TanStack Query`: graph canvas, timeline visualizations, and async client state — pragmatic choices for the exploration UX.
+**Use existing libraries in new ways:**
 
-### Expected Features
+| Existing Library | New Usage |
+|-----------------|-----------|
+| `fastapi.sse.EventSourceResponse` (FastAPI 0.135, already pinned) | SSE streaming for conversation endpoint — no `sse-starlette` needed |
+| `LlamaIndex MetadataFilter(operator=LTE)` (llama-index-core 0.14) | Filter conversation retrieval to `narrative_order <= boundary`; confirmed supported on flat PGVector tables |
+| SQLAlchemy + Alembic (existing) | Two new tables: `story_arc`, `story_arc_event` |
 
-The MVP is narrower than the long-term platform vision and should stay that way. Launch value comes from upload, extraction, exploration, evidence inspection, correction, and saved projects for a single story. The differentiators that make the product feel like “narrative intelligence” rather than a lore wiki are real, but most of them depend on the base event model and provenance model being reliable first.
+**Do not add:** `sse-starlette`, `instructor`, LangChain, Redis, Celery, WebSockets, sentence-transformers, or `pydantic-ai`. Each is either redundant with existing stack or out of scope.
 
-The research also makes the v1 anti-scope explicit: avoid persona chat, public collaborative wiki editing, and definitive plot-hole claims. Those features would pull effort away from the one thing this product must prove early: it can turn messy story text into structured narrative data that users can trust enough to correct and keep using.
+**Frontend:** Zero new npm packages. SSE consumed via native `fetch()` + `ReadableStream` (not `EventSource` — which only supports GET).
 
-**Must have (table stakes):**
-- Story ingestion and reprocessing — users expect upload plus resumable processing.
-- Structured entity and event extraction — the minimum useful substrate for any exploration workflow.
-- Linked entity pages and timeline browsing — core navigation model for lore exploration.
-- Search, filters, and fast navigation — required for large stories to remain usable.
-- Source-grounded evidence display — trust and correction depend on inspectable passages.
-- Manual correction and curation — mandatory because extraction quality will be imperfect.
-- Persistent projects and saved state — lore exploration is inherently multi-session.
-- Basic spoiler-aware exploration controls — enough to limit views by chapter or story progress.
+**Known issue to avoid:** `ContextChatEngine.stream_chat` drops the `system_prompt` parameter in some LlamaIndex versions (issue #11777). Recommended pattern: use LlamaIndex for retrieval only, then call `ollama.AsyncClient().chat()` directly for generation — more predictable, no chat engine abstraction, consistent with the existing extraction path.
 
-**Should have (competitive):**
-- Character knowledge-state tracking — the strongest differentiator and the clearest narrative-intelligence feature.
-- Source-grounded narrative Q&A — useful once evidence retrieval is dependable.
-- Multi-view synchronization — makes the product feel like one story map rather than isolated tools.
-- Contradiction and ambiguity surfacing — valuable if framed as review signals, not verdicts.
-- Public read-only lore atlas sharing — useful after private exploration is solid.
+---
 
-**Defer (v2+):**
-- Arc and subplot clustering — depends on stronger segmentation and extraction reliability.
-- Comparative adaptation or edition views — premature before the single-story workflow is excellent.
-- Community editing and real-time collaboration — too much moderation and conflict complexity for MVP.
-- Writer-facing authoring tooling and AI character chat — adjacent markets that dilute the core product.
+### Feature Table Stakes vs. Differentiators (from FEATURES.md)
 
-### Architecture Approach
+**Table stakes — must ship for v1.1 to be coherent:**
 
-The architecture should be organized around a canonical narrative layer and rebuildable projections. Upload enters an asynchronous ingestion pipeline, documents are parsed and segmented, candidate entities and events are extracted, a resolver normalizes aliases and references, and only then are canonical records written with provenance and review state. Graph views, search, embeddings, and timeline read models are downstream outputs from that canonical layer, not primary stores.
+Arc side:
+- Arcs auto-detected during processing (name, summary, ordered event list)
+- Arcs visible in timeline view and project overview counts
+- Arc spoiler boundary respect (no arc names/events beyond user's read position)
+- Create/rename/delete arcs manually; add/remove events from arcs
+- Many-to-many arc membership (events belong to multiple arcs)
 
-**Major components:**
-1. Upload/project experience layer — accepts files, shows processing state, and routes users into review and exploration flows.
-2. Ingestion and extraction layer — parses documents, segments narrative structure, runs extraction, and tracks retries and run state.
-3. Canonical narrative domain — stores characters, events, relationships, knowledge states, provenance, revisions, and business rules.
-4. Review service — supports merge, edit, approve, diff, and evidence inspection with versioned changes.
-5. Exploration and projection layer — serves character pages, timelines, graph traversals, and read models optimized for user queries.
+Conversation side:
+- Chat entry point from character detail page
+- Character responds in first person using extracted name and traits
+- Knowledge boundary enforcement (character only knows events up to selected `narrative_order`)
+- Explicit in-character fallback for unknown information ("I haven't heard of that")
+- Conversation persists within a session (client-side state only)
+- Boundary label visible in conversation UI at all times
 
-### Critical Pitfalls
+**Differentiators — valuable, defer if time-constrained:**
 
-1. **Treating extraction as truth** — store evidence, confidence, and review state on every assertion, and present results as suggestions until reviewed.
-2. **Using binary relationship edges as the canonical model** — represent events as first-class objects with roles, qualifiers, and temporal context, then derive shortcut edges for display.
-3. **Flattening narrative time into one timestamp** — model ordering, uncertainty, relative anchors, and narrative order separately from world chronology.
-4. **Ignoring document-level reconciliation** — use staged extraction with coreference, alias resolution, overlap windows, and cross-chunk consistency checks.
-5. **Separating world state from knowledge state poorly** — keep character beliefs, narrator claims, and world facts as distinct layers so POV and reveal mechanics remain representable.
-6. **Shipping editing without versioning and reversible corrections** — make edits auditable, preserve accepted changes across reprocessing, and rebuild projections after corrections.
+- Source citation in conversation responses (requires structured RAG output; activates the v1.0 RAG pipeline fully)
+- Arc entry point for conversations (arc endpoint = `narrative_order_end`)
+- Event entry point for conversations (event's own `narrative_order`)
+- Relationship-aware character voice
+- Arc comparison view (frontend only, no backend needed)
+- Confidence indicator on thin retrieval
+
+**Anti-features — explicitly out of scope:**
+
+- Open-ended creative roleplay or scene generation
+- Server-side persistent conversation history across sessions
+- Character-to-character dialogue generation
+- Auto-arc reset on reprocessing (must protect user curation)
+- Free-form "ask the story anything" chat mixed with character chat (keep as separate Story Search surface)
+
+**Grounding vs. hallucination distinction:** Character hallucination (generating facts inconsistent with a defined character's knowledge) is distinct from standard LLM hallucination. Standard RAG does not prevent it. The system prompt must be structured around the character's exact knowledge state and must include scripted in-character refusal patterns for gaps.
+
+---
+
+### Architecture Decisions (from ARCHITECTURE.md)
+
+**New tables — 2 total, 1 migration:**
+
+`story_arc`: `id`, `project_id`, `name`, `description`, `origin` (`extracted|manual`), `narrative_order_start`, `narrative_order_end`, `created_at`, `updated_at`
+
+`story_arc_event`: `arc_id`, `curated_record_id` (not `narrative_record_id` — curated records survive reruns), `position`
+
+Using `curated_record_id` as the join target is the correct choice. `NarrativeRecord` rows are revision-scoped and replaced on rerun; `CuratedRecord` rows survive via the `source_record_id` chain.
+
+**Pipeline extension point:** Arc extraction runs as a new step in `ingestion_pipeline.py` between `persist_extraction_result()` and `complete_run()`. It reads the already-parsed `ExtractionEnvelope` from memory (no second DB query). Default strategy is heuristic sliding-window grouping; LLM-guided grouping is gated behind `STORYTELLER_ARC_EXTRACTION=llm`.
+
+**Conversation context assembly:** Built entirely from existing tables via SQL — no new tables. Query `CuratedRecord` for character summary and `attributes_json`, filter `knowledgeFacts` by `narrativeOrder <= boundary`, query `NarrativeRecord` events where character is in `participants[]` and `narrativeOrder <= boundary`. The boundary filter is a SQLAlchemy JSON cast query against the existing `attributes_json["narrativeOrder"]` column.
+
+**Streaming:** FastAPI `StreamingResponse(media_type="text/event-stream")` with an async generator calling `ollama.AsyncClient().chat(stream=True)`. Frontend uses `fetch()` + `response.body.getReader()`.
+
+**New API surface:**
+- `GET/POST/PATCH/DELETE /api/projects/{project_id}/arcs` + event membership sub-routes
+- `POST /api/projects/{project_id}/characters/{record_id}/conversation` (streaming SSE)
+
+**Modified components (not replaced):** `ingestion_pipeline.py`, `app/main.py`, `app/db/models.py`, `project-exploration-workspace.tsx`, `project-character-detail.tsx`, `project-timeline-view.tsx`, `contracts.ts`, `projects.ts`
+
+**Build order rationale:** DB + extraction pipeline first (everything downstream depends on arc data). Arc API second (unblocks UI and conversation boundary-picker). Arc UI third (validates data model, no streaming risk). Conversation backend fourth (correctness-critical, test in isolation). Conversation UI fifth. Timeline arc badges and polish last.
+
+---
+
+### Critical Pitfalls (from PITFALLS.md)
+
+**Critical — must be addressed before features ship:**
+
+1. **Ollama silent context truncation** — Default `num_ctx` is 2048. A persona + retrieved facts + conversation history hits this easily. Ollama silently drops leading context with no warning; the character loses their persona mid-session. Prevention: set `num_ctx=8192` per-request on conversation endpoints, implement a token budget tracker, cap history at 6-10 turns. Test in Docker Compose environment — RAM impact is +2-4 GB.
+
+2. **Knowledge boundary enforcement prompt-only, not retrieval-level** — A system prompt instruction to "only answer up to event X" does not stop the model from using out-of-boundary retrieved chunks. Prevention: enforce `narrative_order <= boundary` as a hard WHERE clause on every pgvector similarity query used for conversations. Add an integration test with a canary event past the boundary.
+
+3. **Arc over-segmentation** — LLMs default to one arc per chapter without explicit constraints. Prevention: provide explicit min/max arc counts in the extraction prompt (4-8 arcs for 30 events), define what a narrative arc means in the prompt, log the ratio of detected arcs to total events (flag if ratio > 0.5).
+
+4. **Re-extraction overwrites user-curated arcs** — Reprocessing must not destroy manual arc names. Prevention: `origin` column (`extracted|manual`) must be in the schema from the start; re-extraction only deletes and reinserts `origin='extracted'` arcs, never `origin='manual'`.
+
+5. **Conversation hallucination from retrieval miss** — When retrieval returns no relevant chunks, llama3.2 fills the gap from training data. Prevention: explicit in-character "I don't know" instruction in system prompt, similarity threshold check (flag responses where top chunk cosine < 0.65), consider hybrid vector + full-text retrieval (PostgreSQL `tsvector`) which improves recall from ~62% to ~84%.
+
+**Moderate:**
+
+- **LlamaIndex `ChatMemoryBuffer` ValueError** — Default token limit crashes at session start with rich persona prompts. Set `token_limit` to match `num_ctx`, pre-trim retrieved facts to fit budget.
+- **Streaming blocks FastAPI event loop if not async** — Use `astream_chat` not `stream_chat`; return `StreamingResponse` with async generator. Test that other endpoints remain responsive during a streaming conversation.
+- **Events passed to arc extraction in DB insertion order, not narrative order** — Always sort by `narrative_order` before passing to the arc grouper.
+
+**Minor but schema-critical:**
+- Arc assignment must validate `project_id` ownership server-side
+- Embedding model for conversation retrieval must match the model used during indexing (`nomic-embed-text`); enforce via a shared config constant
+
+---
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure:
+### Suggested Phase Structure (6 phases)
 
-### Phase 1: Canonical Schema and Provenance Foundation
-**Rationale:** Every later view depends on a stable narrative model; the research explicitly says canonical data model plus provenance comes first.
-**Delivers:** Project/document records, source span model, assertion/evidence model, characters, events, relationships, timeline placements, knowledge-state placeholders, audit/version tables.
-**Addresses:** Structured extraction, evidence display, persistent projects.
-**Avoids:** Treating extraction as truth, binary-edge schema drift, irrecoverable edit history mistakes.
+**Phase 1: DB Foundation + Arc Extraction Pipeline**
+- Rationale: Everything depends on arc data existing in the DB. Get arcs persisted and queryable before building any surface that reads them.
+- Delivers: `story_arc` + `story_arc_event` tables, SQLAlchemy models, Alembic migration, heuristic arc grouper, pipeline wired in `ingestion_pipeline.py`
+- Pitfalls: schema must include `origin` field from day one; sort events by `narrative_order` before grouping; delete-and-reinsert only `origin='extracted'` on rerun
+- Research flag: Standard patterns — no additional research needed
 
-### Phase 2: Ingestion Pipeline and Extraction Run Orchestration
-**Rationale:** Reliable upload, parsing, segmentation, and rerunnable workflows are prerequisites for all user-facing exploration.
-**Delivers:** Upload flow, object storage integration, Docling-based parsing, story-aware segmentation, extraction-run tracking, async workflow state, retry/reprocess controls.
-**Uses:** `FastAPI`, `Temporal`, `Docling`, `PostgreSQL`.
-**Implements:** Ingestion orchestrator, parser/segmenter, workflow state management.
-**Avoids:** Whole-pipeline reruns for small fixes, opaque parsing failures, chunk-local extraction architecture.
+**Phase 2: Arc CRUD API**
+- Rationale: Prerequisite for both the arc UI and the conversation boundary-picker. Can be developed in parallel with conversation backend once Phase 1 is complete.
+- Delivers: All arc and arc-event endpoints, Pydantic schemas, registered in `main.py`
+- Pitfalls: validate `project_id` ownership on event assignment server-side
+- Research flag: Standard patterns
 
-### Phase 3: Entity/Event Extraction, Resolution, and Review
-**Rationale:** Reviewable mediocre extraction is more valuable than opaque “smart” extraction. This is the earliest point where users can validate trust.
-**Delivers:** Candidate extraction, alias resolution, canonicalization, linked character/event pages, evidence panels, merge/fix workflows, revision-safe manual correction.
-**Addresses:** Structured extraction, linked entity pages, manual correction, source-grounded evidence.
-**Uses:** `Pydantic`, structured LLM outputs, resolver/normalizer services.
-**Implements:** Review service and candidate-to-canonical workflow.
-**Avoids:** Duplicate identities, unsupported claims, admin-only correction tooling.
+**Phase 3: Arc Exploration UI**
+- Rationale: Self-contained UI slice with no streaming risk. Validates the arc data model and provides immediate user value before the harder conversation feature.
+- Delivers: `ProjectArcsView`, "Arcs" tab in workspace, arc CRUD client functions, `contracts.ts` additions, arc badges on timeline events
+- Pitfalls: surface `origin` in UI with distinct visual treatment for auto vs. manual arcs
+- Research flag: Standard patterns
 
-### Phase 4: Exploration MVP
-**Rationale:** Once canonical records are editable, build the user-facing exploration surfaces that make the product usable day to day.
-**Delivers:** Timeline view, entity navigation, search and filters, relationship view, spoiler-aware scoping, saved project resume flows.
-**Addresses:** Timeline browsing, search/navigation, persistent projects, basic spoiler controls.
-**Uses:** `Next.js`, `TanStack Query`, `ECharts`, a scoped relationship view before full graph-edit complexity.
-**Implements:** Exploration service plus read-optimized projections.
-**Avoids:** Hairball graph UX, mixing text order with story chronology, unusable large-story navigation.
+**Phase 4: Conversation Backend**
+- Rationale: The correctness-critical piece. Context assembly, knowledge-boundary filtering, and streaming must be verified in isolation (curl/pytest) before the UI is wired. This is where the most trust-breaking failures originate.
+- Delivers: `app/services/conversation/` module, `app/api/conversation.py` SSE endpoint, `ollama` library added to `pyproject.toml`
+- Pitfalls: retrieval-layer boundary filter (not prompt-only), `num_ctx=8192`, token budget tracker, async generator for streaming, in-character refusal instruction in system prompt, canary integration test for boundary enforcement, embedding model config constant
+- Research flag: NEEDS ATTENTION — system prompt structure and retrieval threshold tuning before implementation begins
 
-### Phase 5: Knowledge-State and Chronology Intelligence
-**Rationale:** The differentiator should come after event quality, provenance, and correction are stable; otherwise it will amplify upstream errors.
-**Delivers:** Event ordering constraints, uncertainty-aware chronology, character knowledge-state model, POV-aware views, “who knew what when” queries.
-**Addresses:** Character knowledge-state tracking and the first real narrative-intelligence experience.
-**Uses:** Event-centered schema, materialized narrative views, graph or relational projections as needed.
-**Implements:** Timeline builder and knowledge-state store.
-**Avoids:** Fake timestamp precision, conflating world facts with beliefs, brittle reveal logic.
+**Phase 5: Conversation UI**
+- Rationale: Frontend for the verified streaming backend. The main novel pattern is `fetch()` + `ReadableStream`; everything else follows established project patterns.
+- Delivers: `ProjectConversationPanel` (drawer), "Chat" button on character detail, `streamCharacterConversation()` API client, boundary selector populated from timeline events, client-side conversation history state
+- Pitfalls: use `fetch()` + `ReadableStream` not `EventSource`; display boundary label prominently; cap history client-side before sending
+- Research flag: Standard patterns
 
-### Phase 6: Advanced Read Models and Differentiators
-**Rationale:** Only after the MVP loop is trusted should the roadmap add higher-leverage experience layers.
-**Delivers:** Full graph traversal/editing in Neo4j, source-grounded Q&A, contradiction/ambiguity flags, multi-view synchronization, optional read-only sharing.
-**Addresses:** Source-grounded Q&A, contradiction surfacing, graph expansion, shareability.
-**Uses:** `Neo4j`, `pgvector`, richer projection builders, evidence retrieval.
-**Implements:** Projection/query layer enhancements.
-**Avoids:** Premature graph-first architecture, hallucinated Q&A, overscoped launch.
+**Phase 6 (Polish): Arc Entry Points + Conversation UX**
+- Rationale: Enhancements that enrich existing surfaces but are not required for the core value proposition.
+- Delivers: Arc and event entry points for conversations, arc endpoint as boundary option, confidence indicator on thin retrieval, arc comparison view
+- Pitfalls: arc-endpoint boundary = `narrative_order_end` of arc's events (derive, don't hardcode)
+- Research flag: Standard patterns
 
-### Phase Ordering Rationale
-
-- The feature dependency chain starts with ingestion, extraction, evidence, and correction; timeline, knowledge-state, and Q&A all sit on top of that substrate.
-- The architecture research recommends canonical model first, then ingestion, then extraction plus review, then timeline/knowledge, then graph/search optimization. The roadmap should mirror that order instead of front-loading shiny interfaces.
-- The pitfalls research repeatedly points to trust failures caused by premature precision. This ordering keeps ambiguous reasoning features behind explicit provenance, editability, and version control.
-- A scoped relationship view belongs before full graph editing. It satisfies table-stakes exploration without forcing Neo4j-driven UX complexity too early.
-
-### Research Flags
-
-Phases likely needing deeper research during planning:
-- **Phase 2:** Ingestion pipeline and extraction orchestration — document parsing quality, OCR behavior, workflow cost, and provider policies need concrete implementation choices.
-- **Phase 5:** Knowledge-state and chronology intelligence — temporal reasoning, POV modeling, and uncertainty representation are domain-specific and easy to oversimplify.
-- **Phase 6:** Advanced read models and differentiators — grounded Q&A quality, contradiction surfacing, and Neo4j projection boundaries warrant targeted phase research.
-
-Phases with standard patterns (skip research-phase):
-- **Phase 1:** Canonical schema and provenance foundation — difficult but conceptually well defined by the existing research.
-- **Phase 3:** Entity/event review workflows — standard human-in-the-loop patterns are already clear enough to plan directly.
-- **Phase 4:** Exploration MVP — search, entity pages, filters, and basic timelines follow established product patterns once the backend model exists.
+---
 
 ## Confidence Assessment
 
-| Area | Confidence | Notes |
+| Area | Confidence | Basis |
 |------|------------|-------|
-| Stack | HIGH | Strongly grounded in official docs and current version guidance; the split-stack recommendation is well supported. |
-| Features | MEDIUM | Good product pattern coverage from adjacent tools, but some feature priority is inferred from comparable products rather than direct user validation. |
-| Architecture | HIGH | The canonical-record-plus-projections approach is coherent, consistent with the stack, and directly aligned with the product’s correction-heavy workflow. |
-| Pitfalls | MEDIUM | The risks are credible and well reasoned, with some support from research literature, but they still need validation against this project’s actual extraction behavior. |
-
-**Overall confidence:** HIGH
-
-### Gaps to Address
-
-- **Graph timing:** Research supports Neo4j for editable graph exploration, but the exact phase boundary for introducing it should be validated against the desired v1 relationship UX and engineering bandwidth.
-- **Temporal model scope:** The system needs uncertainty-aware chronology, but planning should decide the minimum viable representation instead of overengineering full temporal reasoning immediately.
-- **Knowledge-state depth:** Character knowledge is the best differentiator, but the first version should define a narrow, defensible query set before building a broad epistemic model.
-- **Provider and policy choices:** LLM extraction and manuscript handling need explicit retention, copyright, and logging decisions before upload is exposed to real users.
-- **Evaluation harness:** The research is clear that whole-story regression testing matters; roadmap planning should allocate explicit work for benchmark stories and edit-survival checks rather than treating evaluation as incidental.
-
-## Sources
-
-### Primary (HIGH confidence)
-- [.planning/PROJECT.md](/Users/ivanbabicsmereka/workspace/storyTeller/.planning/PROJECT.md) — project scope, audience, and v1 boundaries.
-- [STACK.md](/Users/ivanbabicsmereka/workspace/storyTeller/.planning/research/STACK.md) — official stack and version guidance synthesized from framework and database docs.
-- [ARCHITECTURE.md](/Users/ivanbabicsmereka/workspace/storyTeller/.planning/research/ARCHITECTURE.md) — canonical data, projection, workflow, and build-order guidance.
-- Next.js docs — App Router and installation/system requirements: https://nextjs.org/docs/app
-- React versions and release guidance: https://react.dev/versions
-- FastAPI release notes: https://fastapi.tiangolo.com/release-notes/
-- PostgreSQL documentation and release notes: https://www.postgresql.org/docs/
-- Temporal docs: https://docs.temporal.io/
-- Docling docs: https://docling-project.github.io/docling/
-- Neo4j modeling guidance: https://neo4j.com/docs/getting-started/data-modeling/
-
-### Secondary (MEDIUM confidence)
-- [FEATURES.md](/Users/ivanbabicsmereka/workspace/storyTeller/.planning/research/FEATURES.md) — table stakes and differentiation inferred from NotebookLM, Kanka, World Anvil, AutoCrit, and lore/wiki products.
-- [PITFALLS.md](/Users/ivanbabicsmereka/workspace/storyTeller/.planning/research/PITFALLS.md) — domain failure modes synthesized from graph-modeling guidance and temporal/event-reasoning literature.
-- OpenAI Structured Outputs guide: https://platform.openai.com/docs/guides/structured-outputs
-- World Anvil features: https://www.worldanvil.com/ironspire
-- Kanka: https://kanka.io/
-- NotebookLM feature overview: https://support.google.com/notebooklm/answer/16164461?hl=en
-
-### Tertiary (LOW confidence)
-- Event and temporal reasoning papers cited in `PITFALLS.md` — useful for direction and failure modes, but still require product-level validation against story-domain data and UX expectations.
+| Stack additions | HIGH | Official Ollama docs, FastAPI changelog, confirmed LlamaIndex API |
+| Features (table stakes) | HIGH | Grounded in v1.0 system constraints and cited academic research on character hallucination |
+| Architecture (new tables + pipeline) | HIGH | Based on direct code inspection of existing codebase |
+| Architecture (conversation context assembly) | HIGH | Direct inspection of `attributes_json` structure and existing boundary filter |
+| Arc extraction quality | MEDIUM | Prompt engineering effort required; exact prompt design is an open question |
+| Conversation grounding | MEDIUM-HIGH | Prevention strategies well-researched; implementation correctness depends on execution discipline |
+| Integration pitfalls | HIGH | From official issue trackers and peer-reviewed research |
+| Arc detection pitfalls | MEDIUM | From academic sources on segmentation subjectivity |
 
 ---
-*Research completed: 2026-04-09*
-*Ready for roadmap: yes*
+
+## Open Questions That Affect Requirements
+
+1. **Arc extraction strategy: heuristic vs. LLM?** ARCHITECTURE.md recommends heuristic sliding-window as default with LLM gated behind an env flag. The heuristic grouper's output quality on real story data is unknown. Should v1.1 requirements include a quality validation step (manual review of arc groupings on a test story) before shipping to users?
+
+2. **Hybrid retrieval for conversations: v1.1 or defer?** PITFALLS.md notes hybrid vector + full-text retrieval improves recall from ~62% to ~84%. Requires adding a `tsvector` column and a new Alembic migration. Decision: implement in Phase 4, or ship with pure vector retrieval and revisit if hallucination rate is unacceptable?
+
+3. **Character voice description: extracted, user-editable, or derived at conversation time?** PITFALLS.md flags that persona prompts currently only encode facts, not voice. Options: (a) user-editable field in character detail UI, (b) lightweight extraction step during ingestion, (c) derive from LLM at conversation time using existing facts. Decision needed before the conversation system prompt is designed.
+
+4. **Re-extraction arc diff UX: show diff or silent replace?** PITFALLS.md recommends showing users a diff of changed auto-arcs. ARCHITECTURE.md recommends silent delete-and-reinsert of `origin='extracted'`. For v1.1, silent replace is simpler; diff UX is a v1.2 consideration. Confirm this tradeoff is acceptable.
+
+5. **Conversation session state: fully stateless or any server-side object?** FEATURES.md says client-side history only. PITFALLS.md mentions zombie sessions and database-backed history for TTL. Confirm: is the conversation endpoint fully stateless (full history in request body each turn), with no server-side session object at all?
+
+6. **`num_ctx` upper bound in Docker Compose?** `num_ctx=8192` adds 2-4 GB RAM. The Docker Compose environment has an unknown VRAM/RAM ceiling. Needs a concrete measurement before the conversation endpoint is committed to a specific context window value.
+
+---
+
+## Sources (Aggregated)
+
+| Source | Confidence | Used For |
+|--------|-----------|---------|
+| Ollama structured outputs docs | HIGH | Arc extraction `format` parameter |
+| ollama-python GitHub README | HIGH | `AsyncClient` streaming pattern |
+| FastAPI 0.135 changelog | MEDIUM | Built-in SSE `EventSourceResponse` |
+| LlamaIndex MetadataFilters docs | MEDIUM | `narrative_order <= boundary` filter |
+| LlamaIndex issue #9519 | HIGH | HNSW flat-table filter limitation |
+| LlamaIndex issue #11777 | HIGH | `ContextChatEngine` `system_prompt` streaming bug |
+| LlamaIndex issue #10517 | HIGH | FastAPI streaming integration |
+| LlamaIndex ChatMemoryBuffer discussion #10607 | HIGH | `token_limit` ValueError |
+| Ollama issue #6286, HN thread | MEDIUM-HIGH | Silent context truncation behavior |
+| arxiv 2503.04817 | MEDIUM | Multi-agent arc extraction patterns |
+| arxiv 2409.16727 (RoleBreak) | HIGH | Character hallucination vs. standard hallucination |
+| ACL 2022.wnu-1.1 | HIGH | Arc segmentation subjectivity |
+| Anthropic Persona Vectors | HIGH | Persona-specific guardrails |
+| SCORE arxiv 2503.23512 | HIGH | Story coherence and retrieval enhancement |
+| Hybrid search pgvector benchmark | MEDIUM | RRF fusion recall improvement |
+| Direct code inspection (services/api, apps/web) | HIGH | All architecture findings |
+
+---
+
+*Research synthesized for milestone v1.1 roadmap and requirements definition.*
+*Synthesizer: gsd-research-synthesizer*
