@@ -20,12 +20,14 @@ type ProjectTimelineViewProps = {
   items: ExplorationTimelineItemResponse[];
   selectedRecordId: string | null;
   onSelect: (recordId: string) => void;
+  eventArcMap?: Map<string, string[]>;
 };
 
 export function ProjectTimelineView({
   items,
   selectedRecordId,
   onSelect,
+  eventArcMap,
 }: ProjectTimelineViewProps) {
   const cardVariants = useMotionPreset(cardSelectVariants);
   const containerVariants = useMotionPreset(listContainerVariants);
@@ -145,6 +147,19 @@ export function ProjectTimelineView({
                       ))}
                     </div>
                   ) : null}
+                  {eventArcMap && (eventArcMap.get(item.recordId) ?? []).length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {(eventArcMap.get(item.recordId) ?? []).map((arcName) => (
+                        <Badge
+                          key={arcName}
+                          variant="secondary"
+                          className="text-xs font-normal"
+                        >
+                          {arcName}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
                 </motion.button>
               </motion.li>
             );
