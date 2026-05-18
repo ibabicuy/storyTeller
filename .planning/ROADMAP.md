@@ -81,7 +81,7 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
-- [ ] 12-01-PLAN.md — Wave 0: failing pytest stubs for chronologicalOrder in timeline response (ARC-07)
+- [x] 12-01-PLAN.md — Wave 0: failing pytest stubs for chronologicalOrder in timeline response (ARC-07)
 - [ ] 12-02-PLAN.md — Wave 1: backend chronologicalOrder schema extension + frontend arc contracts + API client functions
 - [ ] 12-03-PLAN.md — Wave 2: ProjectArcsView + ProjectArcCard + ProjectArcEventPicker components (ARC-02)
 - [ ] 12-04-PLAN.md — Wave 2: ProjectTimelineView order toggle + arc-name badges (ARC-07)
@@ -136,7 +136,7 @@ Plans:
 | 9. Story Indexing with LlamaIndex | v1.0 | 4/4 | Complete | 2026-04-21 |
 | 10. Arc Data Foundation | v1.1 | 3/3 | Complete    | 2026-05-08 |
 | 11. Arc CRUD API | v1.1 | 3/3 | Complete    | 2026-05-08 |
-| 12. Arc Exploration UI | v1.1 | 0/5 | Not started | - |
+| 12. Arc Exploration UI | v1.1 | 1/5 | In Progress|  |
 | 13. Conversation Backend | v1.1 | 0/? | Not started | - |
 | 14. Conversation UI | v1.1 | 0/? | Not started | - |
 | 15. Arc & Event Conversation Entry Points | v1.1 | 0/? | Not started | - |
