@@ -82,7 +82,7 @@ Plans:
 
 Plans:
 - [x] 12-01-PLAN.md — Wave 0: failing pytest stubs for chronologicalOrder in timeline response (ARC-07)
-- [ ] 12-02-PLAN.md — Wave 1: backend chronologicalOrder schema extension + frontend arc contracts + API client functions
+- [x] 12-02-PLAN.md — Wave 1: backend chronologicalOrder schema extension + frontend arc contracts + API client functions
 - [ ] 12-03-PLAN.md — Wave 2: ProjectArcsView + ProjectArcCard + ProjectArcEventPicker components (ARC-02)
 - [ ] 12-04-PLAN.md — Wave 2: ProjectTimelineView order toggle + arc-name badges (ARC-07)
 - [ ] 12-05-PLAN.md — Wave 3: Workspace wiring — 5th Arcs tab + eventArcMap + grid-cols-5
