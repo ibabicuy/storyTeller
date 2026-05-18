@@ -85,7 +85,7 @@ Plans:
 - [x] 12-02-PLAN.md — Wave 1: backend chronologicalOrder schema extension + frontend arc contracts + API client functions
 - [x] 12-03-PLAN.md — Wave 2: ProjectArcsView + ProjectArcCard + ProjectArcEventPicker components (ARC-02)
 - [x] 12-04-PLAN.md — Wave 2: ProjectTimelineView order toggle + arc-name badges (ARC-07)
-- [ ] 12-05-PLAN.md — Wave 3: Workspace wiring — 5th Arcs tab + eventArcMap + grid-cols-5
+- [x] 12-05-PLAN.md — Wave 3: Workspace wiring — 5th Arcs tab + eventArcMap + grid-cols-5
 
 ### Phase 13: Conversation Backend
 **Goal**: A streaming, knowledge-bounded conversation endpoint exists that responds in character using only facts the character would know up to a chosen story boundary
