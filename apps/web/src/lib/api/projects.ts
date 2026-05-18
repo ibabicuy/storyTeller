@@ -1,4 +1,6 @@
 import type {
+  ArcListItemResponse,
+  ArcResponse,
   AutosaveProjectRequest,
   CuratedCharacterMergeRequest,
   CuratedRecordDetailResponse,
@@ -330,5 +332,72 @@ export async function getProjectExplorationRelationships(
 ): Promise<ExplorationRelationshipListResponse> {
   return requestJson<ExplorationRelationshipListResponse>(
     `${projectsEndpoint()}/${projectId}/exploration/relationships${explorationSearchParams(params)}`,
+  );
+}
+
+export async function listArcs(projectId: string): Promise<ArcListItemResponse[]> {
+  return requestJson<ArcListItemResponse[]>(`${projectsEndpoint()}/${projectId}/arcs`);
+}
+
+export async function getArc(projectId: string, arcId: string): Promise<ArcResponse> {
+  return requestJson<ArcResponse>(`${projectsEndpoint()}/${projectId}/arcs/${arcId}`);
+}
+
+export async function createArc(
+  projectId: string,
+  payload: { name: string; description?: string },
+): Promise<ArcResponse> {
+  return requestJson<ArcResponse>(`${projectsEndpoint()}/${projectId}/arcs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateArc(
+  projectId: string,
+  arcId: string,
+  payload: { name?: string; description?: string },
+): Promise<ArcResponse> {
+  return requestJson<ArcResponse>(`${projectsEndpoint()}/${projectId}/arcs/${arcId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteArc(projectId: string, arcId: string): Promise<void> {
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/projects/${projectId}/arcs/${arcId}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok && response.status !== 204) {
+    throw new Error(await response.text());
+  }
+}
+
+export async function addEventToArc(
+  projectId: string,
+  arcId: string,
+  payload: { eventId: string },
+): Promise<ArcResponse> {
+  return requestJson<ArcResponse>(
+    `${projectsEndpoint()}/${projectId}/arcs/${arcId}/events`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function removeEventFromArc(
+  projectId: string,
+  arcId: string,
+  eventId: string,
+): Promise<ArcResponse> {
+  return requestJson<ArcResponse>(
+    `${projectsEndpoint()}/${projectId}/arcs/${arcId}/events/${eventId}`,
+    { method: "DELETE" },
   );
 }
