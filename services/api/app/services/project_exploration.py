@@ -278,6 +278,7 @@ def _build_timeline_item(view: CuratedRecordView) -> ExplorationTimelineItemResp
         narrativeOrder=narrative_order,
         orderLabel=order_label,
         isOrderApproximate=narrative_order is None,
+        chronologicalOrder=view.chronological_order,
         evidence=[build_exploration_evidence_item(item) for item in view.evidence],
     )
 
