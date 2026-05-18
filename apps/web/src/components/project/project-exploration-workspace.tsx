@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { Clock, Network, Share2, Users } from "lucide-react";
+import { Clock, Layers, Network, Share2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,6 +10,7 @@ import { useMotionPreset } from "@/lib/motion/use-motion-preset";
 import { tabContentVariants } from "@/lib/motion/variants";
 
 import type {
+  ArcResponse,
   CuratedEvidenceItemResponse,
   ExplorationCharacterDetailResponse,
   ExplorationCharacterListResponse,
@@ -19,11 +20,13 @@ import type {
   ExplorationTimelineResponse,
 } from "../../lib/api/contracts";
 import {
+  getArc,
   getProjectExplorationCharacterDetail,
   getProjectExplorationCharacters,
   getProjectExplorationRelationships,
   getProjectExplorationSearch,
   getProjectExplorationTimeline,
+  listArcs,
 } from "../../lib/api/projects";
 import { ProjectCharacterAtlas } from "./project-character-atlas";
 import { ProjectCharacterDetail } from "./project-character-detail";
@@ -31,9 +34,10 @@ import { ProjectEvidenceDrawer } from "./project-evidence-drawer";
 import { ProjectExplorationFilters } from "./project-exploration-filters";
 import { ProjectRelationshipsView } from "./project-relationships-view";
 import { ProjectTimelineView } from "./project-timeline-view";
+import { ProjectArcsView } from "./project-arcs-view";
 import { ProjectGraphView } from "./project-graph-view";
 
-type ExplorationView = "characters" | "timeline" | "relationships" | "graph";
+type ExplorationView = "characters" | "timeline" | "relationships" | "graph" | "arcs";
 
 type ProjectExplorationWorkspaceProps = {
   projectId: string;
@@ -83,6 +87,19 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
   const [drawerEvidence, setDrawerEvidence] = useState<CuratedEvidenceItemResponse[]>([]);
   const [drawerTitle, setDrawerTitle] = useState<string>("Character evidence");
   const [drawerEmptyMessage, setDrawerEmptyMessage] = useState<string>("No character evidence is available for the current selection.");
+  const [arcDetails, setArcDetails] = useState<Map<string, ArcResponse>>(new Map());
+  const [arcsFetched, setArcsFetched] = useState(false);
+
+  const eventArcMap = useMemo<Map<string, string[]>>(() => {
+    const map = new Map<string, string[]>();
+    for (const arc of arcDetails.values()) {
+      for (const event of arc.events) {
+        const existing = map.get(event.eventId) ?? [];
+        map.set(event.eventId, [...existing, arc.name]);
+      }
+    }
+    return map;
+  }, [arcDetails]);
 
   const tabVariants = useMotionPreset(tabContentVariants);
 
@@ -147,6 +164,32 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
     };
   }, [projectId, selectedCharacterId]);
 
+  useEffect(() => {
+    if (view !== "arcs" || arcsFetched) return;
+
+    let active = true;
+    setArcsFetched(true);
+
+    void listArcs(projectId)
+      .then((arcList) => {
+        if (!active) return;
+        return Promise.all(arcList.map((a) => getArc(projectId, a.arcId)));
+      })
+      .then((details) => {
+        if (!active || !details) return;
+        setArcDetails((prev) => {
+          const next = new Map(prev);
+          for (const d of details) next.set(d.arcId, d);
+          return next;
+        });
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Arc load failed.");
+      });
+
+    return () => { active = false; };
+  }, [view, arcsFetched, projectId]);
+
   function navigateToEntity(recordId: string, _recordType: string) {
     if (selectedCharacterId) {
       setNavigationHistory((prev) => {
@@ -196,6 +239,10 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
       setDrawerEvidence([]);
       setDrawerTitle("Graph");
       setDrawerEmptyMessage("");
+    } else if (nextView === "arcs") {
+      setDrawerEvidence([]);
+      setDrawerTitle("Arcs");
+      setDrawerEmptyMessage("");
     }
   };
 
@@ -239,7 +286,7 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
       ) : null}
 
       <Tabs value={view} onValueChange={handleViewChange} className="flex-col gap-8 mt-4">
-        <TabsList className="grid grid-cols-4 w-full h-12 p-1 shadow-[var(--shadow-ambient)]">
+        <TabsList className="grid grid-cols-5 w-full h-12 p-1 shadow-[var(--shadow-ambient)]">
           <TabsTrigger value="characters">
             <Users className="mr-2 h-4 w-4" />
             Characters
@@ -255,6 +302,10 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
           <TabsTrigger value="graph">
             <Share2 className="mr-2 h-4 w-4" />
             Graph
+          </TabsTrigger>
+          <TabsTrigger value="arcs">
+            <Layers className="mr-2 h-4 w-4" />
+            Arcs
           </TabsTrigger>
         </TabsList>
 
@@ -297,6 +348,7 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
                   items={timeline?.items ?? []}
                   selectedRecordId={selectedTimelineId}
                   onSelect={setSelectedTimelineId}
+                  eventArcMap={eventArcMap}
                 />
                 <ProjectEvidenceDrawer
                   title="Timeline evidence"
@@ -335,6 +387,18 @@ export function ProjectExplorationWorkspace({ projectId, refreshKey = 0 }: Proje
                 projectId={projectId}
                 relationshipList={relationshipList}
                 timeline={timeline}
+              />
+            </TabsContent>
+
+            <TabsContent value="arcs">
+              <ProjectArcsView
+                projectId={projectId}
+                allProjectEvents={
+                  (timeline?.items ?? []).map((item) => ({
+                    recordId: item.recordId,
+                    canonicalName: item.canonicalName,
+                  }))
+                }
               />
             </TabsContent>
           </motion.div>
