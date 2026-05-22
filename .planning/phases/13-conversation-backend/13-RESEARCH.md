@@ -726,21 +726,24 @@ def upgrade() -> None:
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Which character record ID does Phase 14 pass: `narrative_record.id` or `curated_record.id`?**
    - What we know: CONTEXT.md D-07 says `character_record_id` but doesn't specify which table. Both `narrative_record` and `curated_record` can represent characters.
    - What's unclear: Phase 14 will start a conversation from the character detail page — that page uses `curated_record` IDs in URLs (per exploration API).
    - Recommendation: Use `curated_record.id` for `character_record_id` FK in `conversation_session`. The curated record has the canonical_name and summary needed for the persona prompt. Add this as a clarification for the planner.
+   - **RESOLVED:** Use `curated_record.id`. Plan 13-02 Task 1 creates the FK on `conversation_session.character_record_id` pointing to `curated_record.id`; `build_messages()` accesses `session.character.canonical_name` and `session.character.summary` via the `CuratedRecord` relationship.
 
 2. **Can existing story_chunk tables support hybrid search without re-indexing?**
    - What we know: Existing tables lack the `text_search_tsv` column. Option 3 (raw SQL full-text merged with vector) avoids re-indexing.
    - Recommendation: Implement raw SQL full-text search side-by-side with vector search; merge and dedup in Python. Document this as the RETR-01 implementation approach.
+   - **RESOLVED:** Option 3 (raw SQL full-text search merged with vector results in Python). Plan 13-04 Task 1 implements this approach — a separate `to_tsquery` query against existing chunk tables merged with LlamaIndex vector results, avoiding any schema migration.
 
 3. **How should the boundary relate to `chronological_order` values that are project-relative integers?**
    - What we know: `chronological_order` is an integer set by arc extraction (1-based, incremented per event). Boundary is stored as an integer in `conversation_session`.
    - What's unclear: The UI must present meaningful boundary options. Whether boundary = max `chronological_order` of a specific event, or a scalar the user types, is a Phase 14 concern — Phase 13 just needs to store and filter by it.
    - Recommendation: Accept any integer as boundary; enforced via `WHERE chronological_order <= boundary`.
+   - **RESOLVED:** Phase 14 concern only. Phase 13 accepts any integer as boundary and passes it through directly via `WHERE chronological_order <= boundary`. No conversion or validation beyond `ge=0` on the schema field.
 
 ---
 
