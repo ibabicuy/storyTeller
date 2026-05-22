@@ -100,10 +100,15 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
+**Wave 1**
 - [ ] 13-01-PLAN.md — Wave 0: failing test stubs for all 7 requirements (CONV-04/05/06/07/08, RETR-01/02)
 - [ ] 13-02-PLAN.md — Wave 1: ConversationSession + ConversationMessage ORM models + Alembic migration 0004
 - [ ] 13-03-PLAN.md — Wave 1: Conversation service layer — config, provider protocol, Ollama/OpenAI providers, prompt builder
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 13-04-PLAN.md — Wave 2: Boundary-aware hybrid retrieval service (pre-SQL filter + vector + raw FTS + post-filter)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 13-05-PLAN.md — Wave 3: Pydantic schemas + repository + conversations API router (5 endpoints) + main.py registration
 
 ### Phase 14: Conversation UI
