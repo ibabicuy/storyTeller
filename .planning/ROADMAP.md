@@ -101,7 +101,7 @@ Plans:
 
 Plans:
 **Wave 1**
-- [ ] 13-01-PLAN.md — Wave 0: failing test stubs for all 7 requirements (CONV-04/05/06/07/08, RETR-01/02)
+- [x] 13-01-PLAN.md — Wave 0: failing test stubs for all 7 requirements (CONV-04/05/06/07/08, RETR-01/02)
 - [ ] 13-02-PLAN.md — Wave 1: ConversationSession + ConversationMessage ORM models + Alembic migration 0004
 - [ ] 13-03-PLAN.md — Wave 1: Conversation service layer — config, provider protocol, Ollama/OpenAI providers, prompt builder
 
@@ -150,6 +150,6 @@ Plans:
 | 10. Arc Data Foundation | v1.1 | 3/3 | Complete    | 2026-05-08 |
 | 11. Arc CRUD API | v1.1 | 3/3 | Complete    | 2026-05-08 |
 | 12. Arc Exploration UI | v1.1 | 1/5 | In Progress|  |
-| 13. Conversation Backend | v1.1 | 0/5 | Planned | - |
+| 13. Conversation Backend | v1.1 | 1/5 | In Progress|  |
 | 14. Conversation UI | v1.1 | 0/? | Not started | - |
 | 15. Arc & Event Conversation Entry Points | v1.1 | 0/? | Not started | - |
