@@ -4,7 +4,6 @@ import pytest
 
 
 # CONV-06: graceful ignorance phrase when no context available
-@pytest.mark.xfail(reason="CONV-06: not yet implemented", strict=True)
 def test_graceful_ignorance_phrase() -> None:
     """build_messages() with empty context_chunks includes graceful ignorance phrase in system message."""
     try:
