@@ -3,15 +3,21 @@ phase: 13-conversation-backend
 verified: 2026-06-01T00:00:00Z
 status: human_needed
 verdict: PARTIAL
-score: 5/5 success criteria structurally satisfied; 3/5 lack end-to-end behavioural coverage
+score: 5/5 success criteria structurally satisfied; SC #2 closed by integration probe; SC #1 + #3 still need human verification with live LLM
 overrides_applied: 0
 re_verification:
   previous_status: none
   previous_score: n/a
+gap_closures:
+  - sc: "SC #2 / RETR-02"
+    closed_at: "2026-05-27"
+    commit: "0b91e7b"
+    evidence: "services/api/tests/services/test_conversation_retrieval_integration.py — 3 tests against live Postgres confirm: (a) _get_allowed_sections SQL belt excludes canary at chronological_order=10 with boundary=5; (b) NULL chronological_order events excluded (T-13-04-04); (c) retrieve_bounded_context end-to-end with vector retrieval surfacing canary chunk — Python post-filter (D-05 suspenders) drops it before return"
 human_verification:
   - test: "Boundary enforcement against real pgvector + tsvector data with canary event"
+    status: "CLOSED — integration probe added 2026-05-27 (commit 0b91e7b)"
     expected: "Index a project with a canary narrative event at chronological_order=10. Create a conversation with boundary=3. Stream a message asking about the canary event. The streamed assistant content must NOT mention the canary event, and the retrieval logs must show 0 chunks whose section_label maps to that event."
-    why_human: "The automated tests in tests/services/test_conversation_retrieval.py use MagicMock for the DB session, so _get_allowed_sections returns an empty set and the post-filter trivially returns []. The double-filter logic is structurally present but never executed end-to-end against a real Postgres+pgvector instance. Verifying SC #2 (canary exclusion) requires a live retrieval run."
+    why_human: "Closed by tests/services/test_conversation_retrieval_integration.py — both SQL belt and Python suspenders now exercised against real Postgres with seeded canary + in-bounds events."
   - test: "Token-by-token SSE streaming against live Ollama"
     expected: "POST a message to /api/projects/{pid}/conversations/{sid}/messages with STORYTELLER_CONVERSATION_PROVIDER=ollama and a reachable Ollama server. Observe multiple data events arriving incrementally over the wire (not one large blob at the end). Other endpoints (e.g. GET /api/projects) must respond within ~100 ms during the stream."
     why_human: "The api_client tests use TestClient with no real LLM provider; the path operation gracefully degrades to an SSE error event when retrieval/provider setup fails, so test_session_persisted_after_message passes without ever exercising the token-by-token streaming path. SC #1 (streaming + other endpoints responsive) is not covered by any automated test."
