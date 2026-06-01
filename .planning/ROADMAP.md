@@ -149,7 +149,7 @@ Plans:
 | 9. Story Indexing with LlamaIndex | v1.0 | 4/4 | Complete | 2026-04-21 |
 | 10. Arc Data Foundation | v1.1 | 3/3 | Complete    | 2026-05-08 |
 | 11. Arc CRUD API | v1.1 | 3/3 | Complete    | 2026-05-08 |
-| 12. Arc Exploration UI | v1.1 | 1/5 | In Progress|  |
-| 13. Conversation Backend | v1.1 | 3/5 | In Progress|  |
+| 12. Arc Exploration UI | v1.1 | 5/5 | Complete    | 2026-05-26 |
+| 13. Conversation Backend | v1.1 | 5/5 | Complete    | 2026-05-27 |
 | 14. Conversation UI | v1.1 | 0/? | Not started | - |
 | 15. Arc & Event Conversation Entry Points | v1.1 | 0/? | Not started | - |
