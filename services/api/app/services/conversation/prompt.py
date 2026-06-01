@@ -65,8 +65,11 @@ def build_messages(
     if context_chunks is None:
         context_chunks = []
 
-    # Resolve character identity
-    if session is not None:
+    # Resolve character identity.
+    # session.character may be None when character_record_id does not resolve
+    # to a CuratedRecord (e.g. early-development test fixtures with synthetic
+    # UUIDs). Fall back to provided/default identity in that case.
+    if session is not None and session.character is not None:
         resolved_name = session.character.canonical_name
         resolved_summary = getattr(session.character, "summary", "") or ""
     else:

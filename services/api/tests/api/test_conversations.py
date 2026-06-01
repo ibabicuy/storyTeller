@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import pytest
-
 
 def _create_project(api_client) -> dict:
     response = api_client.post(
@@ -18,7 +16,6 @@ def _create_project(api_client) -> dict:
 
 
 # CONV-07: session persisted after message
-@pytest.mark.xfail(reason="CONV-07: not yet implemented", strict=True)
 def test_session_persisted_after_message(api_client) -> None:
     """POST a message to a session, then GET the session — user message appears in history."""
     created = _create_project(api_client)
@@ -56,7 +53,6 @@ def test_session_persisted_after_message(api_client) -> None:
 
 
 # CONV-08: list sessions for project
-@pytest.mark.xfail(reason="CONV-08: not yet implemented", strict=True)
 def test_list_sessions_for_project(api_client) -> None:
     """Create two sessions for the same project — GET /conversations returns both."""
     created = _create_project(api_client)
