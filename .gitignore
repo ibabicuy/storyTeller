@@ -20,3 +20,6 @@ services/api/.data/
 
 # GSD internals
 .planning/.next-call-count
+
+# Solo (soloterm.com) local app state
+.solo/

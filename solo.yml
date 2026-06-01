@@ -1,0 +1,62 @@
+# Solo workspace config — https://soloterm.com
+# Docker-backed: each process wraps an existing docker-compose service.
+# Ports (from docker-compose.yml): web :3001, api :8001, postgres :5433.
+# Ollama runs on the internal compose network (no host port by design).
+#
+# Start order is handled by auto_restart: API/Web retry until DB + Ollama are
+# healthy (Solo has no depends_on). --no-deps keeps each compose service as a
+# separate Solo process with its own logs instead of one mega-`up`.
+name: storyTeller
+
+processes:
+  # PostgreSQL + pgvector (pgvector/pgvector:pg18) — host port 5433
+  DB:
+    command: docker compose up postgres
+    auto_start: true
+    auto_restart: true
+    env: {}
+
+  # Ollama LLM server + one-shot model pull (nomic-embed-text, llama3.2).
+  # ollama-pull exits after pulling (restart: "no" in compose) — expected.
+  Ollama:
+    command: docker compose up ollama ollama-pull
+    auto_start: true
+    auto_restart: true
+    env: {}
+
+  # FastAPI backend — host port 8001. STORYTELLER_DEV_AUTO_RESET_SCHEMA=1
+  # (set in compose) recreates the dev schema on boot, so no manual migrate.
+  # --no-deps: DB/Ollama are managed as their own Solo processes above.
+  # auto_restart retries until Postgres + Ollama are reachable.
+  API:
+    command: docker compose up --no-deps api
+    auto_start: true
+    auto_restart: true
+    env: {}
+
+  # Next.js 16 frontend — host port 3001. Talks to API at http://127.0.0.1:8001.
+  Web:
+    command: docker compose up --no-deps web
+    auto_start: true
+    auto_restart: true
+    env: {}
+
+  # Claude Code agent — manual start (click play in Solo when you want it).
+  Claude:
+    command: claude
+    auto_start: false
+    auto_restart: false
+    env: {}
+
+  # One-shot helpers — manual start.
+  Migrate:
+    command: docker compose exec api alembic upgrade head
+    auto_start: false
+    auto_restart: false
+    env: {}
+
+  Test:
+    command: pnpm validate
+    auto_start: false
+    auto_restart: false
+    env: {}
