@@ -424,6 +424,11 @@ class ExplorationTimelineItemResponse(CamelModel):
         validation_alias="isOrderApproximate",
         serialization_alias="isOrderApproximate",
     )
+    chronological_order: int | None = Field(
+        default=None,
+        validation_alias="chronologicalOrder",
+        serialization_alias="chronologicalOrder",
+    )
     evidence: list[CuratedEvidenceItemResponse] = Field(default_factory=list)
 
 

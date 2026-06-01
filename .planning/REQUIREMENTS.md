@@ -15,7 +15,7 @@ Requirements for v1.1 milestone. Each maps to roadmap phases.
 - [ ] **ARC-04**: User can create a named arc manually
 - [ ] **ARC-05**: User can add or remove events from any arc
 - [ ] **ARC-06**: User can rename or delete an arc
-- [ ] **ARC-07**: Timeline view supports both narrative order and chronological order — user can toggle between them
+- [x] **ARC-07**: Timeline view supports both narrative order and chronological order — user can toggle between them
 - [ ] **ARC-08**: System extracts chronological ordering from story events during processing (time markers, dates, relative in-world positioning)
 
 ### Character Conversations
@@ -76,7 +76,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ARC-05 | Phase 11 | Pending |
 | ARC-06 | Phase 11 | Pending |
 | ARC-02 | Phase 12 | Pending |
-| ARC-07 | Phase 12 | Pending |
+| ARC-07 | Phase 12 | Complete |
 | CONV-04 | Phase 13 | Pending |
 | CONV-05 | Phase 13 | Pending |
 | CONV-06 | Phase 13 | Pending |

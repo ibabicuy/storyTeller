@@ -183,6 +183,7 @@ export interface ExplorationTimelineItemResponse {
   sectionLabels: string[];
   evidenceCount: number;
   narrativeOrder?: number | null;
+  chronologicalOrder?: number | null;
   orderLabel?: string | null;
   isOrderApproximate: boolean;
   evidence: CuratedEvidenceItemResponse[];
@@ -241,4 +242,32 @@ export interface ExplorationQueryParams {
   location?: string;
   section?: string;
   spoilerBoundary?: string;
+}
+
+export interface ArcEventResponse {
+  eventId: string;
+  canonicalName: string;
+  chronologicalOrder?: number | null;
+}
+
+export interface ArcResponse {
+  arcId: string;
+  projectId: string;
+  name: string;
+  description?: string | null;
+  origin: "extracted" | "manual";
+  createdAt: string;
+  updatedAt: string;
+  events: ArcEventResponse[];
+}
+
+export interface ArcListItemResponse {
+  arcId: string;
+  projectId: string;
+  name: string;
+  description?: string | null;
+  origin: "extracted" | "manual";
+  eventCount: number;
+  createdAt: string;
+  updatedAt: string;
 }

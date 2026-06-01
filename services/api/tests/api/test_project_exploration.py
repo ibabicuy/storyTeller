@@ -4,7 +4,7 @@ from uuid import UUID
 
 from app.db.models import CuratedRecord, EvidenceLink, NarrativeRecord, Project, ProjectRevision, SourceSpan
 from app.db.session import get_db_session
-from app.schemas.projects import ExplorationCharacterListResponse
+from app.schemas.projects import ExplorationCharacterListResponse, ExplorationTimelineItemResponse
 
 
 def test_exploration_character_list_response_uses_camel_case_contract() -> None:
@@ -245,3 +245,56 @@ def test_exploration_search_endpoint_matches_aliases_and_locations(api_client) -
     assert alias_response.json()["results"][0]["matchedOn"] == ["aliases"]
     assert location_response.status_code == 200
     assert "location" in location_response.json()["results"][0]["matchedOn"]
+
+
+def test_timeline_item_response_schema_includes_chronological_order() -> None:
+    """ExplorationTimelineItemResponse must serialize chronologicalOrder."""
+    payload = ExplorationTimelineItemResponse(
+        recordId="evt-1",
+        sourceRecordId="src-1",
+        canonicalName="The Battle",
+        summary=None,
+        participants=[],
+        locationName=None,
+        sectionLabels=[],
+        evidenceCount=0,
+        narrativeOrder=1,
+        orderLabel=None,
+        isOrderApproximate=False,
+        chronologicalOrder=5,
+        evidence=[],
+    ).model_dump(by_alias=True)
+    assert payload["chronologicalOrder"] == 5
+
+
+def test_timeline_api_returns_chronological_order_field(api_client) -> None:
+    """Timeline API response items must include chronologicalOrder from the DB."""
+    created = _create_project(api_client)
+    project_id = UUID(created["projectId"])
+
+    session = get_db_session()
+    try:
+        project = session.get(Project, project_id)
+        record = _seed_record(
+            session=session,
+            project=project,
+            revision=project.active_revision,
+            record_type="event",
+            canonical_name="The Coronation",
+            summary="A new ruler is crowned.",
+            attributes={"participants": ["Ged"], "narrativeOrder": 1, "locationName": "Havnor"},
+            evidence_count=1,
+            chapter_label="Chapter 5",
+        )
+        record.chronological_order = 3
+        session.commit()
+    finally:
+        session.close()
+
+    response = api_client.get(
+        f"/api/projects/{created['projectId']}/exploration/timeline",
+    )
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) >= 1
+    assert items[0]["chronologicalOrder"] == 3

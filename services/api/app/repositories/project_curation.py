@@ -35,6 +35,7 @@ class CuratedRecordView:
     is_canonical: bool
     evidence: list[CuratedEvidenceItem]
     merged_into_id: UUID | None
+    chronological_order: int | None
 
 
 def list_curated_records(
@@ -337,6 +338,7 @@ def _build_view(record: NarrativeRecord) -> CuratedRecordView:
         is_canonical=curated is not None,
         evidence=evidence,
         merged_into_id=curated.merged_into_id if curated is not None else None,
+        chronological_order=record.chronological_order,
     )
 
 

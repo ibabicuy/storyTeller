@@ -74,6 +74,10 @@ class Project(Base, TimestampMixin):
         back_populates="project",
         cascade="all, delete-orphan",
     )
+    conversation_sessions: Mapped[list["ConversationSession"]] = relationship(
+        back_populates="project",
+        cascade="all, delete-orphan",
+    )
 
 
 class SourceDocument(Base, TimestampMixin):
@@ -326,3 +330,43 @@ class StoryArcEvent(Base):
 
     arc: Mapped["StoryArc"] = relationship(back_populates="arc_events")
     event: Mapped["NarrativeRecord"] = relationship()
+
+
+class ConversationSession(Base, TimestampMixin):
+    __tablename__ = "conversation_session"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"))
+    character_record_id: Mapped[UUID] = mapped_column(
+        ForeignKey("curated_record.id", ondelete="CASCADE")
+    )
+    chronological_boundary: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    project: Mapped["Project"] = relationship(back_populates="conversation_sessions")
+    character: Mapped["CuratedRecord"] = relationship()
+    messages: Mapped[list["ConversationMessage"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="ConversationMessage.created_at",
+    )
+
+
+class ConversationMessage(Base):
+    __tablename__ = "conversation_message"
+    __table_args__ = (
+        CheckConstraint(
+            "role in ('user', 'assistant')",
+            name="ck_conversation_message_role",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("conversation_session.id", ondelete="CASCADE")
+    )
+    role: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    session: Mapped["ConversationSession"] = relationship(back_populates="messages")
