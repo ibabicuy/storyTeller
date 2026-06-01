@@ -2,9 +2,14 @@ from __future__ import annotations
 
 import pytest
 
+from app.db.session import reset_all_tables
+
+
+def setup_function() -> None:
+    reset_all_tables()
+
 
 # CONV-04: chronological boundary stored at session creation
-@pytest.mark.xfail(reason="CONV-04: not yet implemented", strict=True)
 def test_session_boundary_stored() -> None:
     """create_session() stores chronological_boundary; get_session_with_messages() returns it."""
     try:

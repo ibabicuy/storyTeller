@@ -11,6 +11,9 @@ apps/web/test-results/
 **/__pycache__/
 **/*.py[cod]
 
+# Python build artefacts
+**/*.egg-info/
+
 # Runtime data (DB, uploads, local config)
 services/api/.data/
 
