@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Story Arcs & Character Conversations
 status: executing
-stopped_at: Phase 13 context gathered — ready for planning
-last_updated: "2026-05-26T14:18:53.702Z"
-last_activity: 2026-05-26 -- Phase 13 execution started
+stopped_at: Phase 13 all plans executed — ready for verification gate
+last_updated: "2026-05-27T00:00:00.000Z"
+last_activity: 2026-05-27 -- Phase 13 Wave 3 merged, 111 tests pass
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 16
-  completed_plans: 11
-  percent: 69
+  completed_plans: 16
+  percent: 94
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-07)
 
 **Core value:** Make complex fictional narratives explorable and understandable by turning raw story text into a living story graph that users can inspect and refine.
-**Current focus:** Phase 13 — conversation-backend
+**Current focus:** Phase 13 — conversation-backend (verification gate next)
 
 ## Current Position
 
-Phase: 13 (conversation-backend) — EXECUTING
-Plan: 1 of 5
-Status: Executing Phase 13
-Last activity: 2026-05-26 -- Phase 13 execution started
+Phase: 13 (conversation-backend) — ALL PLANS EXECUTED
+Plan: 5 of 5 complete
+Status: Awaiting verification gate (gsd-verifier)
+Last activity: 2026-05-27 -- Phase 13 Wave 3 merged, 111 tests pass
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██████████] 100% (plans)
 
 ## Accumulated Context
 
@@ -43,18 +43,17 @@ Recent decisions affecting current work:
 - Heuristic arc grouper as default; LLM grouper gated behind STORYTELLER_ARC_EXTRACTION=llm env flag
 - Arc re-extraction deletes only origin='extracted' rows; origin='manual' arcs are never overwritten
 - Boundary enforcement is a hard SQL WHERE on chronological_order — not prompt-only
-- Streaming via FastAPI StreamingResponse + fetch() ReadableStream (not EventSource)
+- Streaming via FastAPI EventSourceResponse (path-operation async generator) + fetch() ReadableStream
 - LlamaIndex used for retrieval only; ollama.AsyncClient().chat() called directly for generation
-- Hybrid search (pgvector + PostgreSQL tsvector) in Phase 13 for conversation retrieval
+- Hybrid search (pgvector + raw SQL FTS via to_tsvector) in Phase 13 for conversation retrieval
 
 ### Blockers/Concerns
 
-- num_ctx=8192 for conversations adds 2-4 GB RAM in Docker Compose — needs measurement before committing to that value in Phase 13
-- conversation_session + conversation_message tables are required by CONV-07/CONV-08 but architecture notes say "client-side only" — confirm server-side persistence approach before Phase 13 planning
-- Arc extraction prompt must encode minimum arc span length to prevent over-segmentation (one arc per chapter anti-pattern)
+- num_ctx for conversations may add 2-4 GB RAM in Docker Compose — measurement deferred until Phase 14 perf testing
+- Auto-titling on first user message uses content[:50] — review heuristic if titles look ugly in Phase 14 UI
 
 ## Session Continuity
 
-Last session: 2026-05-21
-Stopped at: Phase 13 context gathered — ready for planning
-Resume file: .planning/phases/13-conversation-backend/13-CONTEXT.md
+Last session: 2026-05-27
+Stopped at: Phase 13 all plans executed — ready for verification gate
+Resume file: .planning/phases/13-conversation-backend/13-05-SUMMARY.md

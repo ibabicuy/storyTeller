@@ -109,7 +109,7 @@ Plans:
 - [x] 13-04-PLAN.md — Wave 2: Boundary-aware hybrid retrieval service (pre-SQL filter + vector + raw FTS + post-filter)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 13-05-PLAN.md — Wave 3: Pydantic schemas + repository + conversations API router (5 endpoints) + main.py registration
+- [x] 13-05-PLAN.md — Wave 3: Pydantic schemas + repository + conversations API router (5 endpoints) + main.py registration
 
 ### Phase 14: Conversation UI
 **Goal**: Users can open a chat panel from the character detail page, send messages, see streaming responses, and resume previous conversations
